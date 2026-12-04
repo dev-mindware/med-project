@@ -3,27 +3,16 @@
 import { useDashboardStats } from "@/hooks";
 import { EmptyState } from "@/components/common";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber, formatPercent, shareOf } from "@/lib/format-stats";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Label,
-  LabelList,
-  Pie,
-  PieChart,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { formatNumber, formatPercent, shareOf } from "@/lib/format-stats";
+import { Bar, BarChart, CartesianGrid, Cell, Label, LabelList, Pie, PieChart, XAxis } from "recharts";
 
-// Shades of primary blue — adapts to light/dark via CSS var
+// Tons da cor primária — adaptam-se a claro/escuro através das variáveis CSS
 const PALETTE = [
   "hsl(217 91% 53%)",
   "hsl(217 91% 67%)",
@@ -32,37 +21,46 @@ const PALETTE = [
   "hsl(217 91% 28%)",
 ];
 
-// Vocabulary type colour mapping
 const VOCAB_PALETTE: Record<string, string> = {
-  "VONALP": "hsl(217 91% 53%)",
+  VONALP: "hsl(217 91% 53%)",
   "VONALP-EP": "hsl(217 91% 67%)",
-  "Outros": "hsl(217 91% 80%)",
+  Outros: "hsl(217 91% 80%)",
 };
 const VOCAB_FALLBACK = "hsl(217 91% 53%)";
 
-export function ActivityCharts() {
-  const { data, isLoading } = useDashboardStats();
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="grid gap-4 lg:grid-cols-5">
-          <Skeleton className="col-span-3 h-[280px] rounded-2xl" />
-          <Skeleton className="col-span-2 h-[280px] rounded-2xl" />
+function ChartCard({
+  title,
+  description,
+  badge,
+  children,
+  className = "",
+}: {
+  title: string;
+  description: string;
+  badge?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 shadow-sm ${className}`}>
+      <header className="mb-3 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
-        <Skeleton className="h-[180px] w-full rounded-2xl" />
-      </div>
-    );
-  }
+        {badge && (
+          <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-primary">
+            {badge}
+          </span>
+        )}
+      </header>
+      {children}
+    </section>
+  );
+}
 
-  const moduleData = data?.charts.moduleDistribution || [];
-  const statusData = data?.charts.statusDistribution || [];
-  const vocabData = data?.charts.vocabularyStats || [];
-  const totalStatus = statusData.reduce((acc, cur) => acc + cur.value, 0);
-  const totalVocab = vocabData.reduce((acc, cur) => acc + cur.value, 0);
-  const totalModule = moduleData.reduce((acc, cur) => acc + cur.value, 0);
-
-  const tooltipWithShare = (total: number, unit: string) => (
+function shareTooltip(total: number, unit: string) {
+  return (
     <ChartTooltipContent
       hideLabel
       formatter={(value, name) => (
@@ -75,157 +73,96 @@ export function ActivityCharts() {
       )}
     />
   );
+}
 
-  if (
-    moduleData.length === 0 &&
-    statusData.length === 0 &&
-    vocabData.length === 0
-  ) {
-    return (
-      <EmptyState
-        icon="ChartPie"
-        title="Sem gráficos disponíveis"
-        description="Os gráficos serão apresentados quando houver dados estatísticos."
-        className="mt-0"
-      />
-    );
-  }
+/** Registos por módulo — gráfico de barras compacto. */
+export function ModuleChartCard() {
+  const { data, isLoading } = useDashboardStats();
+  if (isLoading) return <Skeleton className="h-[260px] rounded-xl" />;
 
-  // ChartConfig: bar chart
-  const barConfig: ChartConfig = {
+  const moduleData = data?.charts.moduleDistribution ?? [];
+  const total = moduleData.reduce((acc, cur) => acc + cur.value, 0);
+
+  const config: ChartConfig = {
     value: { label: "Total" },
     ...Object.fromEntries(
-      moduleData.map((item, i) => [
-        item.name,
-        { label: item.name, color: PALETTE[i % PALETTE.length] },
-      ])
+      moduleData.map((item, i) => [item.name, { label: item.name, color: PALETTE[i % PALETTE.length] }])
     ),
   };
-
-  // ChartConfig: donut chart
-  const pieConfig: ChartConfig = {
-    value: { label: "Registos" },
-    ...Object.fromEntries(
-      statusData.map((item, i) => [
-        item.name,
-        { label: item.name, color: PALETTE[i % PALETTE.length] },
-      ])
-    ),
-  };
-
-  // ChartConfig: vocab horizontal bar chart
-  const vocabConfig: ChartConfig = {
-    value: { label: "Vocábulos" },
-    ...Object.fromEntries(
-      vocabData.map((item) => [
-        item.name,
-        { label: item.name, color: VOCAB_PALETTE[item.name] ?? VOCAB_FALLBACK },
-      ])
-    ),
-  };
-
-  const pieDataWithFill = statusData.map((item, i) => ({
-    ...item,
-    fill: PALETTE[i % PALETTE.length],
-  }));
-
-  const vocabDataWithFill = vocabData.map((item) => ({
-    ...item,
-    fill: VOCAB_PALETTE[item.name] ?? VOCAB_FALLBACK,
-  }));
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Row 1 — module bar + status donut */}
-      <div className="grid gap-4 lg:grid-cols-5">
-        {/* Bar chart — module distribution */}
-        <div className="col-span-3 bg-card rounded-2xl border border-border p-5 shadow-sm">
-          <div className="mb-4">
-            <h3 className="text-sm font-semibold text-foreground">
-              Organização por Módulo
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Total de registos em cada categoria linguística
-            </p>
-          </div>
-          <ChartContainer config={barConfig} className="h-[210px] w-full">
-            <BarChart data={moduleData} margin={{ top: 20, left: 0, right: 0 }}>
-              <CartesianGrid
-                vertical={false}
-                stroke="hsl(var(--border))"
-                strokeDasharray="3 3"
-              />
-              <XAxis
-                dataKey="name"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-              />
-              <ChartTooltip
-                cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                content={tooltipWithShare(totalModule, "registos")}
-              />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={52}>
-                {moduleData.map((_, i) => (
-                  <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
-                ))}
-                <LabelList
-                  dataKey="value"
-                  position="top"
-                  offset={6}
-                  className="fill-foreground text-[11px] font-semibold"
-                  formatter={(v: number) => formatNumber(v)}
-                />
-              </Bar>
-            </BarChart>
-          </ChartContainer>
-        </div>
-
-        {/* Donut chart — status distribution */}
-        <div className="col-span-2 bg-card rounded-2xl border border-border p-5 shadow-sm flex flex-col">
-          <div className="mb-2">
-            <h3 className="text-sm font-semibold text-foreground">
-              Estado de Aprovação
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Resumo do estado dos registos
-            </p>
-          </div>
-          <ChartContainer config={pieConfig} className="flex-1 min-h-[170px]">
-            <PieChart>
-              <ChartTooltip content={tooltipWithShare(totalStatus, "registos")} />
-              <Pie
-                data={pieDataWithFill}
+    <ChartCard
+      title="Organização por Módulo"
+      description="Total de registos em cada categoria linguística"
+      badge={moduleData.length ? `${formatNumber(total)} registos` : undefined}
+    >
+      {moduleData.length === 0 ? (
+        <EmptyState icon="ChartBar" title="Sem dados por módulo" description="A API não devolveu a distribuição por módulo." className="mt-0 border-0 bg-transparent py-6" />
+      ) : (
+        <ChartContainer config={config} className="h-[190px] w-full">
+          <BarChart data={moduleData} margin={{ top: 20, left: 0, right: 0 }}>
+            <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
+            <XAxis
+              dataKey="name"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              interval={0}
+              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            />
+            <ChartTooltip cursor={{ fill: "hsl(var(--muted) / 0.4)" }} content={shareTooltip(total, "registos")} />
+            <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={52}>
+              {moduleData.map((_, i) => (
+                <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
+              ))}
+              <LabelList
                 dataKey="value"
-                nameKey="name"
-                innerRadius={55}
-                outerRadius={82}
-                strokeWidth={2}
-                stroke="hsl(var(--card))"
-              >
+                position="top"
+                offset={6}
+                className="fill-foreground text-[11px] font-semibold"
+                formatter={(v: number) => formatNumber(v)}
+              />
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+      )}
+    </ChartCard>
+  );
+}
+
+/** Estado de aprovação — donut ao lado da legenda (empilha em ecrãs estreitos). */
+export function StatusChartCard() {
+  const { data, isLoading } = useDashboardStats();
+  if (isLoading) return <Skeleton className="h-[260px] rounded-xl" />;
+
+  const statusData = data?.charts.statusDistribution ?? [];
+  const total = statusData.reduce((acc, cur) => acc + cur.value, 0);
+  const withFill = statusData.map((item, i) => ({ ...item, fill: PALETTE[i % PALETTE.length] }));
+
+  const config: ChartConfig = {
+    value: { label: "Registos" },
+    ...Object.fromEntries(withFill.map((item) => [item.name, { label: item.name, color: item.fill }])),
+  };
+
+  return (
+    <ChartCard title="Estado de Aprovação" description="Resumo do estado dos registos">
+      {statusData.length === 0 ? (
+        <EmptyState icon="ChartPie" title="Sem estados" description="A API não devolveu o estado dos registos." className="mt-0 border-0 bg-transparent py-6" />
+      ) : (
+        <div className="flex flex-col items-center gap-3 sm:flex-row">
+          <ChartContainer config={config} className="aspect-square h-[170px] shrink-0">
+            <PieChart>
+              <ChartTooltip content={shareTooltip(total, "registos")} />
+              <Pie data={withFill} dataKey="value" nameKey="name" innerRadius={50} outerRadius={76} strokeWidth={2} stroke="hsl(var(--card))">
                 <Label
                   content={({ viewBox }) => {
                     if (viewBox && "cx" in viewBox && "cy" in viewBox) {
                       return (
-                        <text
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                        >
-                          <tspan
-                            x={viewBox.cx}
-                            y={viewBox.cy}
-                            className="fill-foreground text-2xl font-bold"
-                          >
-                            {formatNumber(totalStatus)}
+                        <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                          <tspan x={viewBox.cx} y={viewBox.cy} className="fill-foreground text-xl font-bold">
+                            {formatNumber(total)}
                           </tspan>
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy ?? 0) + 20}
-                            className="fill-muted-foreground text-[11px]"
-                          >
+                          <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 18} className="fill-muted-foreground text-[10px]">
                             registos
                           </tspan>
                         </text>
@@ -236,111 +173,69 @@ export function ActivityCharts() {
               </Pie>
             </PieChart>
           </ChartContainer>
-          {/* Legend */}
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
-            {statusData.map((item, i) => (
-              <div
-                key={item.name}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground"
-              >
-                <span
-                  className="inline-block w-2 h-2 rounded-full shrink-0"
-                  style={{ background: PALETTE[i % PALETTE.length] }}
-                />
-                {item.name}
-                <span className="font-semibold tabular-nums text-foreground">
-                  {formatNumber(item.value)} · {formatPercent(shareOf(item.value, totalStatus))}
+
+          <ul className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
+            {withFill.map((item) => (
+              <li key={item.name} className="flex items-center justify-between gap-2 text-xs">
+                <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                  <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: item.fill }} />
+                  <span className="truncate">{item.name}</span>
                 </span>
-              </div>
+                <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                  {formatNumber(item.value)} · {formatPercent(shareOf(item.value, total))}
+                </span>
+              </li>
             ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Row 2 — VONALP vocabulary stats (horizontal bar chart) */}
-      {vocabData.length > 0 && (
-        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
-          <div className="mb-4 flex items-start justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">
-                Vocabulário VONALP
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Distribuição por tipologia vocabular
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-full">
-              {formatNumber(totalVocab)} vocábulos
-            </span>
-          </div>
-
-          {/* Inline horizontal progress bars */}
-          <div className="flex flex-col gap-3">
-            {vocabDataWithFill.map((item) => {
-              const pct = shareOf(item.value, totalVocab);
-              return (
-                <div key={item.name}>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-medium text-foreground">
-                      {item.name}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">
-                        {formatNumber(item.value)} vocábulos
-                      </span>
-                      <span
-                        className="text-xs font-semibold px-1.5 py-0.5 rounded"
-                        style={{
-                          background: `${item.fill}20`,
-                          color: item.fill,
-                        }}
-                      >
-                        {formatPercent(pct)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${pct}%`, background: item.fill }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Optional mini bar chart for visual comparison */}
-          <div className="mt-5">
-            <ChartContainer config={vocabConfig} className="h-[100px] w-full">
-              <BarChart
-                data={vocabDataWithFill}
-                layout="vertical"
-                margin={{ left: 0, right: 8 }}
-              >
-                <XAxis type="number" hide />
-                <YAxis
-                  dataKey="name"
-                  type="category"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                  width={90}
-                />
-                <ChartTooltip
-                  cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                  content={tooltipWithShare(totalVocab, "vocábulos")}
-                />
-                <Bar dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={20}>
-                  {vocabDataWithFill.map((item, i) => (
-                    <Cell key={i} fill={item.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
-          </div>
+          </ul>
         </div>
       )}
-    </div>
+    </ChartCard>
+  );
+}
+
+/** Vocabulário VONALP — barras de progresso por tipologia. */
+export function VocabularyCard() {
+  const { data, isLoading } = useDashboardStats();
+  if (isLoading) return <Skeleton className="h-[200px] rounded-xl" />;
+
+  const vocabData = data?.charts.vocabularyStats ?? [];
+  const total = vocabData.reduce((acc, cur) => acc + cur.value, 0);
+
+  return (
+    <ChartCard
+      title="Vocabulário VONALP"
+      description="Distribuição por tipologia vocabular"
+      badge={vocabData.length ? `${formatNumber(total)} vocábulos` : undefined}
+    >
+      {vocabData.length === 0 ? (
+        <EmptyState icon="ChartBar" title="Sem vocabulário" description="A API não devolveu a tipologia vocabular." className="mt-0 border-0 bg-transparent py-6" />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {vocabData.map((item) => {
+            const color = VOCAB_PALETTE[item.name] ?? VOCAB_FALLBACK;
+            const pct = shareOf(item.value, total);
+            return (
+              <li key={item.name}>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">{item.name}</span>
+                  <span className="flex items-center gap-2 text-xs">
+                    <span className="tabular-nums text-muted-foreground">{formatNumber(item.value)} vocábulos</span>
+                    <span
+                      className="rounded px-1.5 py-0.5 font-semibold tabular-nums"
+                      style={{ background: `${color}20`, color }}
+                    >
+                      {formatPercent(pct)}
+                    </span>
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </ChartCard>
   );
 }

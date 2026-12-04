@@ -102,7 +102,7 @@ export function GrammaticalDistributionCard() {
   }, [categories]);
 
   if (isLoading) {
-    return <Skeleton className="h-[420px] w-full rounded-2xl" />;
+    return <Skeleton className="h-[300px] w-full rounded-xl" />;
   }
 
   if (categories.length === 0) {
@@ -117,155 +117,111 @@ export function GrammaticalDistributionCard() {
   }
 
   return (
-    <Card className="border shadow-soft-sm bg-card overflow-hidden">
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4">
-        <div className="space-y-1">
+    <Card className="gap-0 overflow-hidden border bg-card py-0 shadow-sm">
+      <CardHeader className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between [.border-b]:pb-3">
+        <div className="min-w-0 space-y-0.5">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-              <BookOpen className="w-5 h-5" />
+            <div className="rounded-md bg-primary/10 p-1.5 text-primary">
+              <BookOpen className="h-4 w-4" />
             </div>
-            <CardTitle className="text-lg font-bold tracking-tight text-foreground">
-              Organização por Categoria Gramatical
-            </CardTitle>
+            <CardTitle className="text-sm font-semibold text-foreground">Categorias Gramaticais</CardTitle>
           </div>
-          <CardDescription className="text-xs sm:text-sm text-muted-foreground">
-            Composição morfossintáctica detalhada das entradas lexicográficas catalogadas no acervo
+          <CardDescription className="text-xs text-muted-foreground">
+            Composição morfossintáctica das entradas catalogadas
           </CardDescription>
         </div>
-
         <Badge variant="outline" className="w-fit gap-1 py-1 text-xs font-semibold tabular-nums">
           {formatNumber(total)} vocábulos · {categories.length} categorias
         </Badge>
       </CardHeader>
 
-      <CardContent className="pt-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Donut Chart Visualizer */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center">
-            <div className="relative w-full max-w-[280px] aspect-square">
-              <ChartContainer config={chartConfig} className="w-full h-full">
-                <PieChart>
-                  <ChartTooltip
-                    cursor={false}
-                    content={
-                      <ChartTooltipContent
-                        hideLabel
-                        formatter={(value, name) => (
-                          <div className="flex w-full items-center justify-between gap-4">
-                            <span className="text-muted-foreground">{name}</span>
-                            <span className="font-mono font-semibold tabular-nums text-foreground">
-                              {formatNumber(Number(value))} · {formatPercent(shareOf(Number(value), total))}
-                            </span>
-                          </div>
-                        )}
-                      />
-                    }
-                  />
-                  <Pie
-                    data={pieData}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={72}
-                    outerRadius={105}
-                    paddingAngle={3}
-                    strokeWidth={2}
-                    stroke="hsl(var(--card))"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
-                    ))}
-                    <Label
-                      content={({ viewBox }) => {
-                        if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                          return (
-                            <text
-                              x={viewBox.cx}
-                              y={viewBox.cy}
-                              textAnchor="middle"
-                              dominantBaseline="middle"
-                            >
-                              <tspan
-                                x={viewBox.cx}
-                                y={(viewBox.cy ?? 0) - 6}
-                                className="fill-foreground text-3xl font-extrabold tracking-tight"
-                              >
-                                {formatNumber(total)}
-                              </tspan>
-                              <tspan
-                                x={viewBox.cx}
-                                y={(viewBox.cy ?? 0) + 18}
-                                className="fill-muted-foreground text-xs font-medium uppercase tracking-wider"
-                              >
-                                Vocábulos Registados
-                              </tspan>
-                            </text>
-                          );
-                        }
-                      }}
+      <CardContent className="p-4">
+        <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[200px_1fr]">
+          <div className="mx-auto w-full max-w-[200px]">
+            <ChartContainer config={chartConfig} className="aspect-square w-full">
+              <PieChart>
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
+                      hideLabel
+                      formatter={(value, name) => (
+                        <div className="flex w-full items-center justify-between gap-4">
+                          <span className="text-muted-foreground">{name}</span>
+                          <span className="font-mono font-semibold tabular-nums text-foreground">
+                            {formatNumber(Number(value))} · {formatPercent(shareOf(Number(value), total))}
+                          </span>
+                        </div>
+                      )}
                     />
-                  </Pie>
-                </PieChart>
-              </ChartContainer>
-            </div>
-            <p className="text-xs text-muted-foreground mt-2 text-center">
-              Passe o cursor sobre os segmentos para ver o valor e a percentagem
-            </p>
-          </div>
-
-          {/* Detailed KPI List with Progress Bars */}
-          <div className="lg:col-span-7 space-y-4">
-            {categories.map((cat) => (
-              <div
-                key={cat.name}
-                className="p-3.5 rounded-xl border border-border/60 bg-muted/20 hover:bg-muted/40 transition-colors space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="w-3 h-3 rounded-full shrink-0 shadow-sm"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    <span className="font-semibold text-sm text-foreground truncate">
-                      {cat.name}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-sm font-bold text-foreground tabular-nums">
-                      {formatNumber(cat.value)}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className="font-semibold text-xs tabular-nums px-2 py-0.5 border"
-                      style={{
-                        borderColor: `${cat.color}40`,
-                        backgroundColor: `${cat.color}15`,
-                        color: cat.color,
-                      }}
-                    >
-                      {formatPercent(cat.percentage)}
-                    </Badge>
-                  </div>
-                </div>
-
-                <div className="relative w-full">
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted/60">
-                  <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{
-                      width: `${Math.min(100, cat.percentage)}%`,
-                      backgroundColor: cat.color,
+                  }
+                />
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={56}
+                  outerRadius={84}
+                  paddingAngle={2}
+                  strokeWidth={2}
+                  stroke="hsl(var(--card))"
+                >
+                  {pieData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                  <Label
+                    content={({ viewBox }) => {
+                      if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                        return (
+                          <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                            <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) - 4} className="fill-foreground text-xl font-extrabold tracking-tight">
+                              {formatNumber(total)}
+                            </tspan>
+                            <tspan x={viewBox.cx} y={(viewBox.cy ?? 0) + 14} className="fill-muted-foreground text-[10px] font-medium uppercase tracking-wider">
+                              vocábulos
+                            </tspan>
+                          </text>
+                        );
+                      }
                     }}
                   />
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-muted-foreground">
-                  {cat.description}
-                </p>
-              </div>
-            ))}
+                </Pie>
+              </PieChart>
+            </ChartContainer>
           </div>
+
+          <ul className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+            {categories.map((cat) => (
+              <li
+                key={cat.name}
+                className="min-w-0 space-y-1.5 rounded-lg border border-border/60 bg-muted/20 p-2.5 transition-colors hover:bg-muted/40"
+                title={cat.description}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: cat.color }} />
+                    <span className="truncate text-sm font-semibold text-foreground">{cat.name}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <span className="text-sm font-bold tabular-nums text-foreground">{formatNumber(cat.value)}</span>
+                    <span
+                      className="rounded border px-1.5 py-0.5 text-xs font-semibold tabular-nums"
+                      style={{ borderColor: `${cat.color}40`, backgroundColor: `${cat.color}15`, color: cat.color }}
+                    >
+                      {formatPercent(cat.percentage)}
+                    </span>
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{ width: `${Math.min(100, cat.percentage)}%`, backgroundColor: cat.color }}
+                  />
+                </div>
+                <p className="truncate text-[11px] text-muted-foreground">{cat.description}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </CardContent>
     </Card>

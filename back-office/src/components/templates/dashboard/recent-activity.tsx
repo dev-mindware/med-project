@@ -48,22 +48,20 @@ type Activity = {
   user: string;
 };
 
-export function RecentActivity() {
+export function RecentActivityCard({ limit = 6, onViewAll }: { limit?: number; onViewAll?: () => void }) {
+  return <ActivityTable limit={limit} onViewAll={onViewAll} />;
+}
+
+function ActivityTable({ limit, onViewAll }: { limit: number; onViewAll?: () => void }) {
   const { data, isLoading } = useDashboardStats();
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
   const { openModal } = useModal();
 
   if (isLoading) {
-    return (
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Skeleton className="col-span-3 h-[380px] rounded-2xl" />
-        <Skeleton className="col-span-2 h-[380px] rounded-2xl" />
-      </div>
-    );
+    return <Skeleton className="h-[320px] rounded-xl" />;
   }
 
-  const activities = (data?.recentActivity || []).slice(0, 6);
-  const contributors = data?.topContributors || [];
+  const activities = (data?.recentActivity || []).slice(0, limit);
 
   const selectedColors = selectedActivity
     ? MODULE_COLORS[selectedActivity.type] ?? { bg: "bg-muted", text: "text-muted-foreground" }
@@ -75,7 +73,7 @@ export function RecentActivity() {
     : "";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-5">
+    <>
       {/* Modal fora do loop — alimentado por estado local */}
       <GlobalModal
         id={MODAL_ID}
@@ -130,24 +128,29 @@ export function RecentActivity() {
         )}
       </GlobalModal>
 
-      <div className="col-span-3 bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-5 pt-5 pb-3 flex items-center justify-between border-b border-border">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-border">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Actividade Recente</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               Últimos registos adicionados ou modificados
             </p>
           </div>
+          {onViewAll && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={onViewAll}>
+              Ver tudo <Icon name="ArrowRight" className="h-3 w-3" />
+            </Button>
+          )}
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-xs text-muted-foreground">
-                <th className="px-5 py-3 text-left font-medium">Título</th>
-                <th className="px-5 py-3 text-left font-medium">Módulo</th>
-                <th className="px-5 py-3 text-left font-medium">Data</th>
-                <th className="px-5 py-3 text-left font-medium">Utilizador</th>
+                <th className="px-4 py-2 text-left font-medium">Título</th>
+                <th className="px-4 py-2 text-left font-medium">Módulo</th>
+                <th className="hidden px-4 py-2 text-left font-medium sm:table-cell">Data</th>
+                <th className="hidden px-4 py-2 text-left font-medium md:table-cell">Utilizador</th>
                 <th className="px-5 py-3 text-right font-medium w-10" />
               </tr>
             </thead>
@@ -182,25 +185,25 @@ export function RecentActivity() {
                       key={activity.id}
                       className="group border-t border-border hover:bg-muted/40 transition-colors"
                     >
-                      <td className="px-5 py-3.5 max-w-[200px]">
+                      <td className="px-4 py-2.5 max-w-[220px]">
                         <span className="font-medium text-foreground truncate block">
                           {activity.title}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5">
                         <span
                           className={`text-xs font-medium px-2 py-0.5 rounded-full ${colors.bg} ${colors.text}`}
                         >
                           {label}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
+                      <td className="hidden px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap sm:table-cell">
                         {formatDistanceToNow(new Date(activity.date), {
                           addSuffix: true,
                           locale: ptBR,
                         })}
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="hidden px-4 py-2.5 md:table-cell">
                         <div className="flex items-center gap-2">
                           <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold shrink-0">
                             {initials}
@@ -210,7 +213,7 @@ export function RecentActivity() {
                           </span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <button
                           className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
                           title="Ver detalhes"
@@ -229,16 +232,25 @@ export function RecentActivity() {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
+    </>
+  );
+}
 
-      <div className="col-span-2 bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-5 pt-5 pb-3 border-b border-border">
+export function ContributorsCard() {
+  const { data, isLoading } = useDashboardStats();
+  if (isLoading) return <Skeleton className="h-[320px] rounded-xl" />;
+  const contributors = data?.topContributors || [];
+
+  return (
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <div className="px-4 py-3 border-b border-border">
           <h3 className="text-sm font-semibold text-foreground">Principais Contribuidores</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             Utilizadores com mais registos
           </p>
         </div>
-        <div className="p-5 flex flex-col gap-3">
+        <div className="p-4 flex flex-col gap-3">
           {contributors.length === 0 ? (
             <EmptyState
               icon="Users"
@@ -283,7 +295,6 @@ export function RecentActivity() {
             })
           )}
         </div>
-      </div>
-    </div>
+      </section>
   );
 }

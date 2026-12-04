@@ -75,24 +75,24 @@ export function CorpusProvenanceCard() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Skeleton className="h-[420px] rounded-2xl lg:col-span-7" />
-        <Skeleton className="h-[420px] rounded-2xl lg:col-span-5" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Skeleton className="h-[340px] rounded-xl lg:col-span-7" />
+        <Skeleton className="h-[340px] rounded-xl lg:col-span-5" />
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {/* Corpus Sources Breakdown */}
-      <Card className="lg:col-span-7 border shadow-soft-sm bg-card overflow-hidden">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4">
+      <Card className="lg:col-span-7 gap-0 border shadow-sm bg-card overflow-hidden py-0">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b px-4 py-3 [.border-b]:pb-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600">
                 <FileText className="w-5 h-5" />
               </div>
-              <CardTitle className="text-base font-bold text-foreground">
+              <CardTitle className="text-sm font-semibold text-foreground">
                 Documentos Fonte dos Corpora MED
               </CardTitle>
             </div>
@@ -108,7 +108,7 @@ export function CorpusProvenanceCard() {
           )}
         </CardHeader>
 
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           {docCategories.length === 0 ? (
             <EmptyState
               icon="ChartBar"
@@ -118,7 +118,7 @@ export function CorpusProvenanceCard() {
             />
           ) : (
           <>
-          <ChartContainer config={chartConfig} className="h-[220px] w-full">
+          <ChartContainer config={chartConfig} className="h-[170px] w-full">
             <BarChart data={docCategories} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
               <XAxis
@@ -155,7 +155,7 @@ export function CorpusProvenanceCard() {
             </BarChart>
           </ChartContainer>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-4 pt-3 border-t">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-3 gap-2 mt-3 pt-3 border-t">
             {docCategories.map((cat) => (
               <div key={cat.name} className="flex items-center gap-2 p-2 rounded-lg bg-muted/20 border border-border/40">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
@@ -174,14 +174,14 @@ export function CorpusProvenanceCard() {
       </Card>
 
       {/* Rigor Editorial & Quality Audit — valores vindos da API */}
-      <Card className="lg:col-span-5 border shadow-soft-sm bg-card overflow-hidden flex flex-col">
-        <CardHeader className="border-b pb-4">
+      <Card className="lg:col-span-5 gap-0 border shadow-sm bg-card overflow-hidden py-0 flex flex-col">
+        <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <CardTitle className="text-base font-bold text-foreground">
+              <CardTitle className="text-sm font-semibold text-foreground">
                 Rigor Editorial & AO45
               </CardTitle>
             </div>
@@ -191,7 +191,7 @@ export function CorpusProvenanceCard() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="pt-6 flex-1 flex flex-col gap-3.5">
+        <CardContent className="flex flex-1 flex-col gap-2.5 p-4">
           {!kpis ? (
             <EmptyState
               icon="ShieldCheck"
@@ -204,7 +204,7 @@ export function CorpusProvenanceCard() {
               const pct = Math.min(100, toPercentScale(row.read(kpis)));
               const full = pct >= 100;
               return (
-                <div key={row.key} className={`space-y-2 rounded-xl border p-3 ${row.tone.box}`}>
+                <div key={row.key} className={`space-y-1.5 rounded-lg border p-2.5 ${row.tone.box}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className={`flex items-center gap-1.5 text-xs font-bold ${row.tone.text}`}>
                       <CheckCircle className="h-4 w-4 shrink-0" />

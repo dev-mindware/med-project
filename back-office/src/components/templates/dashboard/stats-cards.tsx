@@ -70,6 +70,9 @@ const ACCENTS = [
   { bar: "bg-pink-500", icon: "bg-pink-500/10 text-pink-600 dark:text-pink-400" },
 ];
 
+/** Grelha que se ajusta sozinha: tantas colunas quantas couberem (mín. 10,5 rem por cartão). */
+const KPI_GRID = "grid grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] gap-3";
+
 interface KpiCardProps {
   label: string;
   value: number;
@@ -85,15 +88,15 @@ function KpiCard({ label, value, icon, description, accent }: KpiCardProps) {
   return (
     <Card className="relative gap-0 overflow-hidden border py-0 shadow-none">
       <span className={`absolute inset-y-0 left-0 w-1 ${accent.bar}`} aria-hidden="true" />
-      <CardContent className="flex flex-col gap-3 p-4 pl-5">
+      <CardContent className="flex flex-col gap-2 p-3 pl-4">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-foreground">{label}</p>
-          <div className={`shrink-0 rounded-md p-2 ${accent.icon}`}>
-            <Icon name={icon} className="h-4 w-4" />
+          <p className="text-xs font-semibold text-muted-foreground" title={label}>{label}</p>
+          <div className={`shrink-0 rounded-md p-1.5 ${accent.icon}`}>
+            <Icon name={icon} className="h-3.5 w-3.5" />
           </div>
         </div>
 
-        <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground">
+        <p className="text-2xl font-bold tabular-nums tracking-tight text-foreground">
           {percent !== null ? formatPercent(percent) : formatNumber(value)}
         </p>
 
@@ -110,7 +113,7 @@ function KpiCard({ label, value, icon, description, accent }: KpiCardProps) {
           </div>
         )}
 
-        {description && <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground" title={description}>{description}</p>}
       </CardContent>
     </Card>
   );
@@ -121,8 +124,8 @@ export function StatsCards() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
+      <div className={KPI_GRID}>
+        {[1, 2, 3, 4, 5, 6].map((i) => (
           <DynamicMetricCardSkeleton key={i} />
         ))}
       </div>
@@ -143,7 +146,7 @@ export function StatsCards() {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className={KPI_GRID}>
       {cards.map((card, index) => (
         <KpiCard
           key={`${card.label}-${index}`}
