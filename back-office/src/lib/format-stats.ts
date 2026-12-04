@@ -8,7 +8,8 @@ const LOCALE = "pt-PT";
 /** Número completo, com separador de milhares (ex.: 145 921). Nunca abreviado. */
 export function formatNumber(value: number, maximumFractionDigits = 0): string {
   if (!Number.isFinite(value)) return "—";
-  return value.toLocaleString(LOCALE, { maximumFractionDigits });
+  // useGrouping "always": em pt-PT, 1840 não seria agrupado por omissão (grupos só a partir de 5 dígitos).
+  return value.toLocaleString(LOCALE, { maximumFractionDigits, useGrouping: "always" });
 }
 
 /** Percentagem já em escala 0–100 (ex.: 58,3 → "58,3%"). */

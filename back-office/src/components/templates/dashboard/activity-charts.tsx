@@ -111,7 +111,7 @@ export function ModuleChartCard() {
               tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
             />
             <ChartTooltip cursor={{ fill: "hsl(var(--muted) / 0.4)" }} content={shareTooltip(total, "registos")} />
-            <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={52}>
+            <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={52} isAnimationActive={false}>
               {moduleData.map((_, i) => (
                 <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
               ))}
