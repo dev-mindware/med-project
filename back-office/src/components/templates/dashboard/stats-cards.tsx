@@ -1,8 +1,10 @@
 "use client";
 
 import { useDashboardStats } from "@/hooks";
-import { DynamicMetricCard, EmptyState, type IconName } from "@/components";
+import { EmptyState, Icon, type IconName } from "@/components";
+import { Card, CardContent } from "@/components/ui/card";
 import { DynamicMetricCardSkeleton } from "@/components/common/skeletons";
+import { formatNumber, formatPercent, isPercentLabel, toPercentScale } from "@/lib/format-stats";
 
 /**
  * Fallback descriptions for each card label sent by the API.
@@ -59,6 +61,61 @@ function cleanDescription(desc?: string, label?: string): string | undefined {
   return label ? CARD_DESCRIPTIONS[label] : undefined;
 }
 
+const ACCENTS = [
+  { bar: "bg-blue-500", icon: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  { bar: "bg-emerald-500", icon: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  { bar: "bg-violet-500", icon: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+  { bar: "bg-amber-500", icon: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  { bar: "bg-sky-500", icon: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+  { bar: "bg-pink-500", icon: "bg-pink-500/10 text-pink-600 dark:text-pink-400" },
+];
+
+interface KpiCardProps {
+  label: string;
+  value: number;
+  icon: IconName;
+  description?: string;
+  accent: (typeof ACCENTS)[number];
+}
+
+function KpiCard({ label, value, icon, description, accent }: KpiCardProps) {
+  // Indicadores percentuais mostram sempre o símbolo "%" e uma barra de progresso.
+  const percent = isPercentLabel(label) ? Math.min(100, toPercentScale(value)) : null;
+
+  return (
+    <Card className="relative gap-0 overflow-hidden border py-0 shadow-none">
+      <span className={`absolute inset-y-0 left-0 w-1 ${accent.bar}`} aria-hidden="true" />
+      <CardContent className="flex flex-col gap-3 p-4 pl-5">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm font-semibold text-foreground">{label}</p>
+          <div className={`shrink-0 rounded-md p-2 ${accent.icon}`}>
+            <Icon name={icon} className="h-4 w-4" />
+          </div>
+        </div>
+
+        <p className="text-3xl font-bold tabular-nums tracking-tight text-foreground">
+          {percent !== null ? formatPercent(percent) : formatNumber(value)}
+        </p>
+
+        {percent !== null && (
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-valuenow={Math.round(percent)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={label}
+          >
+            <div className={`h-full rounded-full ${accent.bar}`} style={{ width: `${percent}%` }} />
+          </div>
+        )}
+
+        {description && <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function StatsCards() {
   const { data, isLoading } = useDashboardStats();
 
@@ -88,13 +145,13 @@ export function StatsCards() {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       {cards.map((card, index) => (
-        <DynamicMetricCard
-          key={index}
-          title={card.value.toLocaleString()}
-          subtitle={card.label}
-          description={cleanDescription(card.description, card.label)}
+        <KpiCard
+          key={`${card.label}-${index}`}
+          label={card.label}
+          value={card.value}
           icon={card.icon as IconName}
-          variant="default"
+          description={cleanDescription(card.description, card.label)}
+          accent={ACCENTS[index % ACCENTS.length]}
         />
       ))}
     </div>

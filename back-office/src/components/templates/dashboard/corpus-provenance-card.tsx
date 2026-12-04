@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useDashboardStats } from "@/hooks";
+import type { QualityKpis } from "@/types/stats";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,39 +12,56 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Cell } from "recharts";
-import { FileText, ShieldCheck, Database, Layers, CheckCircle } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/common";
+import { formatNumber, formatPercent, shareOf, toPercentScale } from "@/lib/format-stats";
+import { FileText, ShieldCheck, Database, CheckCircle, AlertTriangle } from "lucide-react";
 
-const DEFAULT_DOC_CATEGORIES = [
-  { name: "Jornais", value: 263, color: "#3B82F6" },
-  { name: "Comunicados Oficiais", value: 177, color: "#6366F1" },
-  { name: "Legislação & Normas", value: 68, color: "#8B5CF6" },
-  { name: "Livros & Manuais", value: 63, color: "#10B981" },
-  { name: "Relatórios", value: 40, color: "#F59E0B" },
-  { name: "Apresentações", value: 32, color: "#EC4899" },
+const DOC_COLORS = ["#3B82F6", "#6366F1", "#8B5CF6", "#10B981", "#F59E0B", "#EC4899", "#0EA5E9", "#64748B"];
+
+const QUALITY_ROWS = [
+  {
+    key: "authentic",
+    label: "Definições lexicográficas autênticas",
+    description: "Proporção de definições extraídas de fonte lexicográfica, sem texto genérico.",
+    read: (k: QualityKpis) => k.authenticDefinitionsRate,
+    tone: { box: "border-emerald-500/20 bg-emerald-500/5", text: "text-emerald-700 dark:text-emerald-300", bar: "bg-emerald-500" },
+  },
+  {
+    key: "syllabic",
+    label: "Divisão silábica AO45",
+    description: "Entradas com separação silábica conforme o Acordo Ortográfico.",
+    read: (k: QualityKpis) => k.ao45SyllabicCompliance,
+    tone: { box: "border-blue-500/20 bg-blue-500/5", text: "text-blue-700 dark:text-blue-300", bar: "bg-blue-500" },
+  },
+  {
+    key: "phonetic",
+    label: "Pronúncia AO45",
+    description: "Entradas com transcrição fonética e sílaba tónica conformes.",
+    read: (k: QualityKpis) => k.ao45PhoneticCompliance,
+    tone: { box: "border-purple-500/20 bg-purple-500/5", text: "text-purple-700 dark:text-purple-300", bar: "bg-purple-500" },
+  },
 ];
 
 export function CorpusProvenanceCard() {
-  const { data } = useDashboardStats();
+  const { data, isLoading } = useDashboardStats();
 
-  const docCategories = useMemo(() => {
-    const apiCats = data?.charts?.corpus?.categories || data?.corpus?.categories;
-    if (apiCats && apiCats.length > 0) {
-      return apiCats.map((item, i) => ({
+  const corpus = data?.corpus ?? data?.charts?.corpus;
+  const kpis = data?.qualityKpis ?? data?.charts?.qualityKpis;
+
+  // Só dados devolvidos pela API: sem valores de reserva inventados.
+  const docCategories = useMemo(
+    () =>
+      (corpus?.categories ?? []).map((item, i) => ({
         name: item.name,
         value: item.value,
-        color: DEFAULT_DOC_CATEGORIES[i]?.color || "#3B82F6",
-      }));
-    }
-    return DEFAULT_DOC_CATEGORIES;
-  }, [data]);
+        color: DOC_COLORS[i % DOC_COLORS.length],
+      })),
+    [corpus]
+  );
 
-  const totalDocs = useMemo(() => {
-    return data?.corpus?.sourceDocumentsTotal || data?.charts?.corpus?.sourceDocumentsTotal || 643;
-  }, [data]);
-
-  const totalOccurrences = useMemo(() => {
-    return data?.corpus?.termOccurrencesTotal || data?.charts?.corpus?.termOccurrencesTotal || 617520;
-  }, [data]);
+  const totalDocs = corpus?.sourceDocumentsTotal ?? docCategories.reduce((sum, c) => sum + c.value, 0);
+  const totalOccurrences = corpus?.termOccurrencesTotal;
 
   const chartConfig = useMemo<ChartConfig>(() => {
     const cfg: ChartConfig = {
@@ -54,6 +72,15 @@ export function CorpusProvenanceCard() {
     });
     return cfg;
   }, [docCategories]);
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Skeleton className="h-[420px] rounded-2xl lg:col-span-7" />
+        <Skeleton className="h-[420px] rounded-2xl lg:col-span-5" />
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -70,16 +97,27 @@ export function CorpusProvenanceCard() {
               </CardTitle>
             </div>
             <CardDescription className="text-xs text-muted-foreground">
-              {totalDocs.toLocaleString("pt-PT")} PDF escolares e oficiais minerados com SHA-256
+              {formatNumber(totalDocs)} documentos-fonte catalogados, agrupados por tipo
             </CardDescription>
           </div>
-          <Badge variant="outline" className="gap-1 text-xs border-emerald-500/30 text-emerald-600 bg-emerald-500/10 py-1">
-            <Database className="w-3.5 h-3.5" />
-            {totalOccurrences.toLocaleString("pt-PT")} Ocorrências
-          </Badge>
+          {totalOccurrences !== undefined && (
+            <Badge variant="outline" className="gap-1 text-xs border-emerald-500/30 text-emerald-600 bg-emerald-500/10 py-1 tabular-nums">
+              <Database className="w-3.5 h-3.5" />
+              {formatNumber(totalOccurrences)} ocorrências
+            </Badge>
+          )}
         </CardHeader>
 
         <CardContent className="pt-6">
+          {docCategories.length === 0 ? (
+            <EmptyState
+              icon="ChartBar"
+              title="Sem documentos-fonte"
+              description="A API não devolveu a distribuição do corpus por tipo de documento."
+              className="mt-0"
+            />
+          ) : (
+          <>
           <ChartContainer config={chartConfig} className="h-[220px] w-full">
             <BarChart data={docCategories} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
@@ -97,7 +135,17 @@ export function CorpusProvenanceCard() {
               />
               <ChartTooltip
                 cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
-                content={<ChartTooltipContent hideLabel />}
+                content={<ChartTooltipContent
+                    hideLabel
+                    formatter={(value, name) => (
+                      <div className="flex w-full items-center justify-between gap-4">
+                        <span className="text-muted-foreground">{name}</span>
+                        <span className="font-mono font-semibold tabular-nums text-foreground">
+                          {formatNumber(Number(value))} docs · {formatPercent(shareOf(Number(value), totalDocs))}
+                        </span>
+                      </div>
+                    )}
+                  />}
               />
               <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={48}>
                 {docCategories.map((entry, index) => (
@@ -113,18 +161,22 @@ export function CorpusProvenanceCard() {
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] text-muted-foreground truncate">{cat.name}</p>
-                  <p className="text-xs font-bold text-foreground tabular-nums">{cat.value.toLocaleString("pt-PT")} docs</p>
+                  <p className="text-xs font-bold text-foreground tabular-nums">
+                    {formatNumber(cat.value)} docs · {formatPercent(shareOf(cat.value, totalDocs))}
+                  </p>
                 </div>
               </div>
             ))}
           </div>
+          </>
+          )}
         </CardContent>
       </Card>
 
-      {/* Rigor Editorial & Quality Audit */}
+      {/* Rigor Editorial & Quality Audit — valores vindos da API */}
       <Card className="lg:col-span-5 border shadow-soft-sm bg-card overflow-hidden flex flex-col">
         <CardHeader className="border-b pb-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600">
                 <ShieldCheck className="w-5 h-5" />
@@ -133,67 +185,60 @@ export function CorpusProvenanceCard() {
                 Rigor Editorial & AO45
               </CardTitle>
             </div>
-            <Badge variant="success" className="text-xs font-semibold py-1">
-              100% Conforme
-            </Badge>
           </div>
           <CardDescription className="text-xs text-muted-foreground mt-1">
-            Garantias metodológicas da curadoria lexicográfica
+            Indicadores de conformidade calculados sobre as entradas do acervo
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="pt-6 flex-1 flex flex-col justify-between space-y-3.5">
-          <div className="p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                Definições Lexicográficas Autênticas
-              </span>
-              <span className="text-xs font-extrabold text-emerald-600">100%</span>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              0 definições genéricas ou circulares. Todas extraídas de Cândido de Figueiredo.
-            </p>
-          </div>
+        <CardContent className="pt-6 flex-1 flex flex-col gap-3.5">
+          {!kpis ? (
+            <EmptyState
+              icon="ShieldCheck"
+              title="Indicadores de qualidade indisponíveis"
+              description="A API não devolveu os indicadores de conformidade AO45 nem de definições."
+              className="mt-0"
+            />
+          ) : (
+            QUALITY_ROWS.map((row) => {
+              const pct = Math.min(100, toPercentScale(row.read(kpis)));
+              const full = pct >= 100;
+              return (
+                <div key={row.key} className={`space-y-2 rounded-xl border p-3 ${row.tone.box}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`flex items-center gap-1.5 text-xs font-bold ${row.tone.text}`}>
+                      <CheckCircle className="h-4 w-4 shrink-0" />
+                      {row.label}
+                    </span>
+                    <span className={`text-sm font-extrabold tabular-nums ${row.tone.text}`}>{formatPercent(pct)}</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div className={`h-full rounded-full ${row.tone.bar}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    {row.description}
+                    {!full && " Há entradas ainda por conformar."}
+                  </p>
+                </div>
+              );
+            })
+          )}
 
-          <div className="p-3 rounded-xl border border-blue-500/20 bg-blue-500/5 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-blue-600" />
-                Divisão Silábica AO45
+          {kpis && (
+            <div
+              className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
+                kpis.genericDefinitions > 0
+                  ? "border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300"
+                  : "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
+              }`}
+            >
+              <span className="flex items-center gap-1.5 font-bold">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                Definições genéricas ou circulares
               </span>
-              <span className="text-xs font-extrabold text-blue-600">100%</span>
+              <span className="font-extrabold tabular-nums">{formatNumber(kpis.genericDefinitions)}</span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              200.500 entradas com separação rigorosa de dígrafos e consoantes mudas.
-            </p>
-          </div>
-
-          <div className="p-3 rounded-xl border border-purple-500/20 bg-purple-500/5 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4 text-purple-600" />
-                Pronúncia com Destaque Tónico
-              </span>
-              <span className="text-xs font-extrabold text-purple-600">100%</span>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              Sílaba tónica em maiúsculas com classificação oxítona / paroxítona / proparoxítona.
-            </p>
-          </div>
-
-          <div className="p-3 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-amber-600" />
-                Etimologia & Filológica
-              </span>
-              <span className="text-xs font-extrabold text-amber-600">100%</span>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              Raízes latinas, gregas, árabes, inglês, línguas bantu de Angola...
-            </p>
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>

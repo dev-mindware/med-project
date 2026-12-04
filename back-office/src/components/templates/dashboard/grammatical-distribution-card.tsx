@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import { useDashboardStats } from "@/hooks";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/common";
+import { formatNumber, formatPercent, shareOf } from "@/lib/format-stats";
 import {
   ChartContainer,
   ChartTooltip,
@@ -12,7 +14,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, Label } from "recharts";
-import { BookOpen, Sparkles, CheckCircle2 } from "lucide-react";
+import { BookOpen } from "lucide-react";
 
 interface CategoryItem {
   name: string;
@@ -53,76 +55,25 @@ const CATEGORY_META: Record<string, { description: string; color: string }> = {
   },
 };
 
-const DEFAULT_CATEGORIES: CategoryItem[] = [
-  {
-    name: "Substantivos",
-    value: 145921,
-    percentage: 58.3,
-    color: "#2563EB",
-    description: "Substantivos comuns, próprios, abstractos e colectivos catalogados",
-  },
-  {
-    name: "Adjectivos",
-    value: 67407,
-    percentage: 26.9,
-    color: "#059669",
-    description: "Qualificativos, relacionais e formas biformes/uniformes",
-  },
-  {
-    name: "Advérbios",
-    value: 19997,
-    percentage: 8.0,
-    color: "#8B5CF6",
-    description: "Advérbios de modo, tempo, lugar, afirmação, negação e intensidade",
-  },
-  {
-    name: "Verbos",
-    value: 16549,
-    percentage: 6.6,
-    color: "#D97706",
-    description: "Formas infinitivas transitivas, intransitivas e pronominais",
-  },
-  {
-    name: "Pronomes",
-    value: 84,
-    percentage: 0.1,
-    color: "#0284C7",
-    description: "Pronomes pessoais, possessivos, demonstrativos e relativos",
-  },
-  {
-    name: "Interjeições",
-    value: 239,
-    percentage: 0.1,
-    color: "#EC4899",
-    description: "Expressões emotivas, apelativas e fórmulas conversacionais",
-  },
-  {
-    name: "Outras Classes",
-    value: 106,
-    percentage: 0.1,
-    color: "#64748B",
-    description: "Preposições, conjunções, numerais e artigos relacionais",
-  },
-];
+const FALLBACK_COLORS = ["#2563EB", "#059669", "#8B5CF6", "#D97706", "#0284C7", "#EC4899", "#64748B"];
 
 export function GrammaticalDistributionCard() {
-  const { data } = useDashboardStats();
+  const { data, isLoading } = useDashboardStats();
 
+  // Só dados devolvidos pela API: sem valores de reserva inventados.
   const categories = useMemo<CategoryItem[]>(() => {
-    const apiCats = data?.charts?.grammaticalCategories;
-    if (apiCats && apiCats.length > 0) {
-      return apiCats.map((cat, i) => {
-        const meta = CATEGORY_META[cat.name] || DEFAULT_CATEGORIES[i];
-        return {
-          name: cat.name,
-          value: cat.value,
-          percentage: cat.percentage,
-          color: cat.color || meta?.color || "#2563EB",
-          description: meta?.description || "Classe gramatical",
-        };
-      });
-    }
-    return DEFAULT_CATEGORIES;
+    const apiCats = data?.charts?.grammaticalCategories ?? [];
+    const apiTotal = apiCats.reduce((sum, cat) => sum + cat.value, 0);
+    return apiCats.map((cat, i) => {
+      const meta = CATEGORY_META[cat.name];
+      return {
+        name: cat.name,
+        value: cat.value,
+        percentage: Number.isFinite(cat.percentage) ? cat.percentage : shareOf(cat.value, apiTotal),
+        color: cat.color || meta?.color || FALLBACK_COLORS[i % FALLBACK_COLORS.length],
+        description: meta?.description || "Classe gramatical",
+      };
+    });
   }, [data]);
 
   const total = useMemo(() => {
@@ -150,6 +101,21 @@ export function GrammaticalDistributionCard() {
     }));
   }, [categories]);
 
+  if (isLoading) {
+    return <Skeleton className="h-[420px] w-full rounded-2xl" />;
+  }
+
+  if (categories.length === 0) {
+    return (
+      <EmptyState
+        icon="ChartPie"
+        title="Sem categorias gramaticais"
+        description="A API não devolveu a distribuição por categoria gramatical. Quando existir, será apresentada aqui com valores absolutos e percentagens."
+        className="mt-0"
+      />
+    );
+  }
+
   return (
     <Card className="border shadow-soft-sm bg-card overflow-hidden">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4">
@@ -167,16 +133,9 @@ export function GrammaticalDistributionCard() {
           </CardDescription>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="success" className="gap-1 text-[11px] font-semibold py-1">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Padrão Oficial Conforme
-          </Badge>
-          <Badge variant="default" className="gap-1 text-[11px] font-semibold py-1 bg-primary/15 text-primary border-primary/30">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            Acervo Integral
-          </Badge>
-        </div>
+        <Badge variant="outline" className="w-fit gap-1 py-1 text-xs font-semibold tabular-nums">
+          {formatNumber(total)} vocábulos · {categories.length} categorias
+        </Badge>
       </CardHeader>
 
       <CardContent className="pt-6">
@@ -188,7 +147,19 @@ export function GrammaticalDistributionCard() {
                 <PieChart>
                   <ChartTooltip
                     cursor={false}
-                    content={<ChartTooltipContent hideLabel />}
+                    content={
+                      <ChartTooltipContent
+                        hideLabel
+                        formatter={(value, name) => (
+                          <div className="flex w-full items-center justify-between gap-4">
+                            <span className="text-muted-foreground">{name}</span>
+                            <span className="font-mono font-semibold tabular-nums text-foreground">
+                              {formatNumber(Number(value))} · {formatPercent(shareOf(Number(value), total))}
+                            </span>
+                          </div>
+                        )}
+                      />
+                    }
                   />
                   <Pie
                     data={pieData}
@@ -218,7 +189,7 @@ export function GrammaticalDistributionCard() {
                                 y={(viewBox.cy ?? 0) - 6}
                                 className="fill-foreground text-3xl font-extrabold tracking-tight"
                               >
-                                {total.toLocaleString("pt-PT")}
+                                {formatNumber(total)}
                               </tspan>
                               <tspan
                                 x={viewBox.cx}
@@ -237,7 +208,7 @@ export function GrammaticalDistributionCard() {
               </ChartContainer>
             </div>
             <p className="text-xs text-muted-foreground mt-2 text-center">
-              Passe o cursor sobre os segmentos para detalhes
+              Passe o cursor sobre os segmentos para ver o valor e a percentagem
             </p>
           </div>
 
@@ -261,7 +232,7 @@ export function GrammaticalDistributionCard() {
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-sm font-bold text-foreground tabular-nums">
-                      {cat.value.toLocaleString("pt-PT")}
+                      {formatNumber(cat.value)}
                     </span>
                     <Badge
                       variant="outline"
@@ -272,32 +243,24 @@ export function GrammaticalDistributionCard() {
                         color: cat.color,
                       }}
                     >
-                      {cat.percentage.toFixed(1).replace(".", ",")}%
+                      {formatPercent(cat.percentage)}
                     </Badge>
                   </div>
                 </div>
 
                 <div className="relative w-full">
-                  <Progress
-                    value={cat.percentage}
-                    className="h-2 bg-muted/60"
-                    indicatorClassName="transition-all duration-700 ease-out"
-                    style={
-                      {
-                        "--progress-color": cat.color,
-                      } as React.CSSProperties
-                    }
-                  />
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted/60">
                   <div
-                    className="absolute inset-y-0 left-0 rounded-full transition-all duration-700"
+                    className="h-full rounded-full transition-all duration-700"
                     style={{
                       width: `${Math.min(100, cat.percentage)}%`,
                       backgroundColor: cat.color,
                     }}
                   />
+                  </div>
                 </div>
 
-                <p className="text-[11px] text-muted-foreground truncate">
+                <p className="text-[11px] text-muted-foreground">
                   {cat.description}
                 </p>
               </div>

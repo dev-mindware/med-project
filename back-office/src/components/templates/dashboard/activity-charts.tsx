@@ -3,6 +3,7 @@
 import { useDashboardStats } from "@/hooks";
 import { EmptyState } from "@/components/common";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatNumber, formatPercent, shareOf } from "@/lib/format-stats";
 import {
   ChartContainer,
   ChartTooltip,
@@ -15,6 +16,7 @@ import {
   CartesianGrid,
   Cell,
   Label,
+  LabelList,
   Pie,
   PieChart,
   XAxis,
@@ -58,6 +60,21 @@ export function ActivityCharts() {
   const vocabData = data?.charts.vocabularyStats || [];
   const totalStatus = statusData.reduce((acc, cur) => acc + cur.value, 0);
   const totalVocab = vocabData.reduce((acc, cur) => acc + cur.value, 0);
+  const totalModule = moduleData.reduce((acc, cur) => acc + cur.value, 0);
+
+  const tooltipWithShare = (total: number, unit: string) => (
+    <ChartTooltipContent
+      hideLabel
+      formatter={(value, name) => (
+        <div className="flex w-full items-center justify-between gap-4">
+          <span className="text-muted-foreground">{name}</span>
+          <span className="font-mono font-semibold tabular-nums text-foreground">
+            {formatNumber(Number(value))} {unit} · {formatPercent(shareOf(Number(value), total))}
+          </span>
+        </div>
+      )}
+    />
+  );
 
   if (
     moduleData.length === 0 &&
@@ -132,7 +149,7 @@ export function ActivityCharts() {
             </p>
           </div>
           <ChartContainer config={barConfig} className="h-[210px] w-full">
-            <BarChart data={moduleData} margin={{ left: 0, right: 0 }}>
+            <BarChart data={moduleData} margin={{ top: 20, left: 0, right: 0 }}>
               <CartesianGrid
                 vertical={false}
                 stroke="hsl(var(--border))"
@@ -147,12 +164,19 @@ export function ActivityCharts() {
               />
               <ChartTooltip
                 cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                content={<ChartTooltipContent hideLabel />}
+                content={tooltipWithShare(totalModule, "registos")}
               />
               <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={52}>
                 {moduleData.map((_, i) => (
                   <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
                 ))}
+                <LabelList
+                  dataKey="value"
+                  position="top"
+                  offset={6}
+                  className="fill-foreground text-[11px] font-semibold"
+                  formatter={(v: number) => formatNumber(v)}
+                />
               </Bar>
             </BarChart>
           </ChartContainer>
@@ -170,7 +194,7 @@ export function ActivityCharts() {
           </div>
           <ChartContainer config={pieConfig} className="flex-1 min-h-[170px]">
             <PieChart>
-              <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+              <ChartTooltip content={tooltipWithShare(totalStatus, "registos")} />
               <Pie
                 data={pieDataWithFill}
                 dataKey="value"
@@ -195,7 +219,7 @@ export function ActivityCharts() {
                             y={viewBox.cy}
                             className="fill-foreground text-2xl font-bold"
                           >
-                            {totalStatus.toLocaleString("pt-PT")}
+                            {formatNumber(totalStatus)}
                           </tspan>
                           <tspan
                             x={viewBox.cx}
@@ -224,8 +248,8 @@ export function ActivityCharts() {
                   style={{ background: PALETTE[i % PALETTE.length] }}
                 />
                 {item.name}
-                <span className="font-semibold text-foreground">
-                  {item.value}
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatNumber(item.value)} · {formatPercent(shareOf(item.value, totalStatus))}
                 </span>
               </div>
             ))}
@@ -246,14 +270,14 @@ export function ActivityCharts() {
               </p>
             </div>
             <span className="text-xs font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-full">
-              {totalVocab.toLocaleString("pt-PT")} vocábulos
+              {formatNumber(totalVocab)} vocábulos
             </span>
           </div>
 
           {/* Inline horizontal progress bars */}
           <div className="flex flex-col gap-3">
             {vocabDataWithFill.map((item) => {
-              const pct = totalVocab > 0 ? Math.round((item.value / totalVocab) * 100) : 0;
+              const pct = shareOf(item.value, totalVocab);
               return (
                 <div key={item.name}>
                   <div className="flex items-center justify-between mb-1.5">
@@ -262,7 +286,7 @@ export function ActivityCharts() {
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">
-                        {item.value.toLocaleString("pt-PT")} vocábulos
+                        {formatNumber(item.value)} vocábulos
                       </span>
                       <span
                         className="text-xs font-semibold px-1.5 py-0.5 rounded"
@@ -271,7 +295,7 @@ export function ActivityCharts() {
                           color: item.fill,
                         }}
                       >
-                        {pct}%
+                        {formatPercent(pct)}
                       </span>
                     </div>
                   </div>
@@ -305,7 +329,7 @@ export function ActivityCharts() {
                 />
                 <ChartTooltip
                   cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
-                  content={<ChartTooltipContent hideLabel />}
+                  content={tooltipWithShare(totalVocab, "vocábulos")}
                 />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={20}>
                   {vocabDataWithFill.map((item, i) => (
