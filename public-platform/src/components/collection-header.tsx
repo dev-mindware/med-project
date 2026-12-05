@@ -13,8 +13,11 @@ export function CollectionHeader({
   unit: string
 }) {
   return (
-    <section className="border-b border-border/60 bg-muted/30">
-      <div className="mx-auto max-w-7xl px-6 py-6 sm:px-8 md:py-8 lg:px-12">
+    <section className="relative overflow-hidden border-b border-border/60 bg-muted/30">
+      {/* Texturas Sona nos cantos, como no PageHero */}
+      <div aria-hidden="true" className="texture-hero-corner pointer-events-none absolute -left-16 -top-16 h-56 w-64 md:h-72 md:w-80" />
+      <div aria-hidden="true" className="texture-hero-corner pointer-events-none absolute -bottom-20 -right-16 h-56 w-64 rotate-180 md:h-72 md:w-80" />
+      <div className="relative mx-auto max-w-7xl px-6 py-6 sm:px-8 md:py-8 lg:px-12">
         <nav aria-label="Localização" className="mb-2 text-xs text-muted-foreground">
           <Link href="/" className="hover:text-primary">Início</Link> / <span>{title}</span>
         </nav>
