@@ -1,16 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, LoginFormData } from "@/schemas/auth";
@@ -42,11 +36,11 @@ export function LoginForm({
         if (typeof window !== "undefined") {
           localStorage.setItem("medproject.user", JSON.stringify(result.user));
         }
-        router.push("/dashboard"); 
+        router.push("/dashboard");
       } else {
         ErrorMessage(result.message || "Erro ao realizar login");
       }
-    } catch (error) {
+    } catch {
       ErrorMessage("Erro inesperado. Tente novamente.");
     } finally {
       setIsPending(false);
@@ -54,60 +48,81 @@ export function LoginForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className={cn("flex flex-col gap-6", className)} {...props}>
-      <FieldGroup>
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Login</h1>
-          <p className="text-sm text-balance text-muted-foreground">
-            Acesse o Portal Linguístico
+    <form
+      method="post"
+      onSubmit={handleSubmit(onSubmit)}
+      className={cn("flex flex-col gap-6", className)}
+      {...props}
+    >
+      <div className="flex flex-col items-center gap-3 text-center">
+        <Image
+          src="/cn-iilp-logo.svg"
+          alt="Logótipo CN-IILP Angola"
+          width={220}
+          height={70}
+          className="h-14 w-auto object-contain dark:hidden"
+          priority
+          unoptimized
+        />
+        <Image
+          src="/cn-iilp-logo-white.svg"
+          alt="Logótipo CN-IILP Angola"
+          width={220}
+          height={70}
+          className="hidden h-14 w-auto object-contain dark:block"
+          priority
+          unoptimized
+        />
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Bem-vindo(a) ao Portal CN-IILP
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Introduza as suas credenciais para aceder ao sistema
           </p>
         </div>
-        <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input 
-            id="email" 
-            type="email" 
-            placeholder="m@example.com" 
-            {...register("email")}
-            disabled={isPending}
-          />
-          {errors.email && <span className="text-xs text-red-500">{errors.email.message}</span>}
-        </Field>
-        <Field>
-          <div className="flex items-center">
-            <FieldLabel htmlFor="password">Palavra-passe</FieldLabel>
-            <a
-              href="#"
-              className="ml-auto text-sm underline-offset-4 hover:underline hidden"
-            >
-              Esqueceu-se da palavra-passe?
-            </a>
-          </div>
-          <Input 
-            id="password" 
-            type="password" 
-            {...register("password")}
-            disabled={isPending}
-            placeholder="*******"
-          />
-          {errors.password && <span className="text-xs text-red-500">{errors.password.message}</span>}
-        </Field>
-        <Field>
-          <Button type="submit" disabled={isPending} className="flex gap-2 w-full font-semibold shadow-md transition-all hover:shadow-lg active:scale-[0.98]">
-            {isPending && <Icon name="LoaderCircle" className="animate-spin w-4 h-4" />}
-            Entrar
-          </Button>
-        </Field>
-        <FieldSeparator className="hidden">Ou continue com</FieldSeparator>
-        <Field className="hidden">
-          <FieldDescription className="text-center hidden">
-            Não tem uma conta?{" "}
-            <a href="#" className="underline underline-offset-4">
-              Registre-se
-            </a>
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
+      </div>
+
+      <div className="grid gap-5">
+        <Input
+          id="email"
+          type="email"
+          label="Email"
+          startIcon="AtSign"
+          placeholder="Endereço de email"
+          autoComplete="email"
+          {...register("email")}
+          disabled={isPending}
+          error={errors.email?.message}
+        />
+
+        <Input
+          id="password"
+          type="password"
+          label="Palavra-passe"
+          startIcon="Lock"
+          placeholder="Introduza a palavra-passe"
+          autoComplete="current-password"
+          {...register("password")}
+          disabled={isPending}
+          error={errors.password?.message}
+        />
+
+        <Button type="submit" disabled={isPending} className="w-full">
+          {isPending ? (
+            <>
+              <Icon name="LoaderCircle" className="animate-spin w-4 h-4" />
+              A entrar...
+            </>
+          ) : (
+            "Entrar"
+          )}
+        </Button>
+      </div>
+
+      <p className="text-xs text-center text-muted-foreground">
+        Ministério da Educação · Comissão Nacional para o IILP
+      </p>
     </form>
-  )
+  );
 }

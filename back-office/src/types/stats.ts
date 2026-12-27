@@ -31,10 +31,14 @@ export interface DashboardStats {
     statusDistribution: Array<{ name: string; value: number }>;
     vocabularyStats: Array<{ name: string; value: number }>;
     grammaticalCategories?: GrammaticalCategoryStat[];
+    grammaticalStructures?: Array<{ name: string; value: number; percentage: number }>;
+    datingTimeline?: Array<{ year: string; count: number }>;
     subcategories?: Array<{ name: string; value: number }>;
     corpus?: CorpusStats;
     qualityKpis?: QualityKpis;
   };
+  schoolManualsCount?: number;
+  datedEntriesCount?: number;
   corpus?: CorpusStats;
   qualityKpis?: QualityKpis;
   recentActivity: Array<{

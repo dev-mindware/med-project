@@ -5,6 +5,7 @@ import Link from "next/link";
 import { StatsCards } from "./stats-cards";
 import { GrammaticalDistributionCard } from "./grammatical-distribution-card";
 import { CorpusProvenanceCard } from "./corpus-provenance-card";
+import { DatingAndStructureCharts } from "./dating-and-structure-charts";
 import { ModuleChartCard, StatusChartCard, VocabularyCard } from "./activity-charts";
 import { ContributorsCard, RecentActivityCard } from "./recent-activity";
 import { TitleList } from "@/components/common";
@@ -106,8 +107,9 @@ export function DashboardPageContent() {
           </div>
         </TabsContent>
 
-        <TabsContent value="corpus" className="min-w-0">
+        <TabsContent value="corpus" className="min-w-0 space-y-4">
           <CorpusProvenanceCard />
+          <DatingAndStructureCharts />
         </TabsContent>
 
         <TabsContent value="activity" className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
