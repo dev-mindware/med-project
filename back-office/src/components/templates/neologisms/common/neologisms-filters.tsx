@@ -48,9 +48,11 @@ export function NeologismsFiltersTSX() {
     isLoading: isLoadingUsers,
   } = usePagination<UserResponse>({
     endpoint: "/users",
-    queryKey: ["users-for-filter-neologisms"],
+    queryKey: ["users-lookup"],
     queryParams: { page: usersPage, limit: 10 },
     enabled: canFilterCreator,
+    staleTime: 10 * 60 * 1000,
+    prefetchNextPage: false,
   });
 
   const usersOptions = users.map((u) => ({ label: u.name, value: u.id }));

@@ -14,8 +14,20 @@ import {
   useSidebar,
 } from "@/components/ui";
 import { Icon } from "@/components/common/icon";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { api } from "@/services/api";
+import { bulkSupervisionService, type SupervisionModule } from "@/services/bulk-supervision-service";
 import { cn } from "@/lib/utils";
+
+const ROUTE_TO_MODULE: Record<string, SupervisionModule> = {
+  "/vonalp/entries": "entries",
+  "/vonalp/toponyms": "toponyms",
+  "/vonalp/anthroponyms": "anthroponyms",
+  "/vonalp/foreignisms": "foreignisms",
+  "/vonalp/neologisms": "neologisms",
+  "/volna": "volna",
+};
 
 export type MenuItem = {
   name: string;
@@ -29,6 +41,29 @@ export function NavMenu({ items }: { items: MenuItem[] }) {
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
+  const queryClient = useQueryClient();
+
+  const prefetchRouteData = useCallback(
+    (url: string) => {
+      const mod = ROUTE_TO_MODULE[url];
+      if (mod) {
+        void queryClient.prefetchQuery({
+          queryKey: ["status-counts", mod],
+          queryFn: () => bulkSupervisionService.getStatusCounts(mod),
+          staleTime: 60_000,
+        });
+        return;
+      }
+      if (url === "/dashboard") {
+        void queryClient.prefetchQuery({
+          queryKey: ["stats", "dashboard", "me"],
+          queryFn: async () => (await api.get("/stats/dashboard/me")).data,
+          staleTime: 60_000,
+        });
+      }
+    },
+    [queryClient]
+  );
 
   const toggleSubmenu = (id: string) =>
     setOpenSubmenu((prev) => (prev === id ? null : id));
@@ -89,7 +124,11 @@ export function NavMenu({ items }: { items: MenuItem[] }) {
                                     : "hover:bg-sidebar-accent"
                                 )}
                               >
-                                <Link href={sub.url} onClick={handleMobileClick}>
+                                <Link
+                                  href={sub.url}
+                                  onClick={handleMobileClick}
+                                  onMouseEnter={() => prefetchRouteData(sub.url)}
+                                >
                                   <span>{sub.name}</span>
                                 </Link>
                               </SidebarMenuSubButton>
@@ -111,7 +150,10 @@ export function NavMenu({ items }: { items: MenuItem[] }) {
                           : "hover:bg-sidebar-accent"
                       )}
                     >
-                      <Link href={item.url}>
+                      <Link
+                        href={item.url}
+                        onMouseEnter={() => prefetchRouteData(item.url)}
+                      >
                         {item.icon}
                         <span>{item.name}</span>
                       </Link>

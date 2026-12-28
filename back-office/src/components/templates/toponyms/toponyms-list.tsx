@@ -50,6 +50,7 @@ export function ToponymsList() {
     goToNextPage,
     goToPreviousPage,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = usePagination<ToponymResponse>({
@@ -223,10 +224,6 @@ export function ToponymsList() {
     },
   ];
 
-  if (isLoading) {
-    return <ListPageSkeleton cols={8} />;
-  }
-
   if (isError) {
     return (
       <RequestError refetch={refetch} message="Erro ao carregar os dados" />
@@ -257,22 +254,26 @@ export function ToponymsList() {
 
       <ToponymsFiltersTSX />
 
-      {items.length > 0 ? (
-        <GenericTable<ToponymResponse>
-          page={page}
-          data={items}
-          columns={columns}
-          total={total}
-          totalPages={totalPages}
-          setPage={setPage}
-          goToNextPage={goToNextPage}
-          goToPreviousPage={goToPreviousPage}
-          selectable={canSelect}
-          selectedIds={selectedIds}
-          onSelectChange={setSelectedIds}
-          batchActions={batchActions}
-          emptyMessage="Nenhum registo encontrado"
-        />
+      {isLoading && items.length === 0 ? (
+        <ListPageSkeleton cols={8} />
+      ) : items.length > 0 ? (
+        <div className={isFetching ? "opacity-60 transition-opacity duration-150" : "transition-opacity duration-150"}>
+          <GenericTable<ToponymResponse>
+            page={page}
+            data={items}
+            columns={columns}
+            total={total}
+            totalPages={totalPages}
+            setPage={setPage}
+            goToNextPage={goToNextPage}
+            goToPreviousPage={goToPreviousPage}
+            selectable={canSelect}
+            selectedIds={selectedIds}
+            onSelectChange={setSelectedIds}
+            batchActions={batchActions}
+            emptyMessage="Nenhum registo encontrado"
+          />
+        </div>
       ) : (
         <EmptyState
           description="Adicione novos registos"

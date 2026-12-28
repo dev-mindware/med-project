@@ -64,6 +64,7 @@ export function EntriesList() {
     goToNextPage,
     goToPreviousPage,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = usePagination<EntryResponse>({
@@ -264,10 +265,6 @@ export function EntriesList() {
     },
   ];
 
-  if (isLoading) {
-    return <ListPageSkeleton cols={10} />;
-  }
-
   if (isError) {
     return (
       <RequestError refetch={refetch} message="Erro ao carregar os dados" />
@@ -298,22 +295,26 @@ export function EntriesList() {
 
       <EntriesFiltersTSX />
 
-      {items.length > 0 ? (
-        <GenericTable<EntryResponse>
-          page={page}
-          data={items}
-          columns={columns}
-          total={total}
-          totalPages={totalPages}
-          setPage={setPage}
-          goToNextPage={goToNextPage}
-          goToPreviousPage={goToPreviousPage}
-          selectable={canSelect}
-          selectedIds={selectedIds}
-          onSelectChange={setSelectedIds}
-          batchActions={batchActions}
-          emptyMessage="Nenhum registo encontrado"
-        />
+      {isLoading && items.length === 0 ? (
+        <ListPageSkeleton cols={10} />
+      ) : items.length > 0 ? (
+        <div className={isFetching ? "opacity-60 transition-opacity duration-150" : "transition-opacity duration-150"}>
+          <GenericTable<EntryResponse>
+            page={page}
+            data={items}
+            columns={columns}
+            total={total}
+            totalPages={totalPages}
+            setPage={setPage}
+            goToNextPage={goToNextPage}
+            goToPreviousPage={goToPreviousPage}
+            selectable={canSelect}
+            selectedIds={selectedIds}
+            onSelectChange={setSelectedIds}
+            batchActions={batchActions}
+            emptyMessage="Nenhum registo encontrado"
+          />
+        </div>
       ) : (
         <EmptyState
           description="Adicione novos registos"
