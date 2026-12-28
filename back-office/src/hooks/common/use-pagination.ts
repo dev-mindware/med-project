@@ -1,8 +1,11 @@
 "use client";
-import { useTransition } from "react";
 import { api } from "@/services/api";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import {
+  replaceUrlQuery,
+  useLiveSearchParamsString,
+} from "./use-url-search-params";
 
 export interface PaginationResponse<T> {
   data: T[];
@@ -27,11 +30,10 @@ export function usePagination<T>({
   enabled = true,
   keepPreviousData = true,
 }: UsePaginatedFetchOptions) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const rawSearch = useLiveSearchParamsString();
+  const pathname = usePathname();
 
-  const page = Number(searchParams.get("page")) || 1;
+  const page = Number(new URLSearchParams(rawSearch).get("page")) || 1;
 
   const query = useQuery<PaginationResponse<T>>({
     queryKey: Array.isArray(queryKey)
@@ -76,11 +78,11 @@ export function usePagination<T>({
   });
 
   const updatePageInUrl = (newPage: number) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const currentSearch =
+      typeof window !== "undefined" ? window.location.search : rawSearch;
+    const params = new URLSearchParams(currentSearch);
     params.set("page", newPage.toString());
-    startTransition(() => {
-      router.push(`?${params.toString()}`);
-    });
+    replaceUrlQuery(pathname, params);
   };
 
   const goToNextPage = () => {
@@ -101,7 +103,7 @@ export function usePagination<T>({
     page,
     limit: query.data?.limit ?? queryParams.limit ?? 10,
     totalPages: query.data?.totalPages ?? 1,
-    isLoading: query.isLoading || isPending,
+    isLoading: query.isLoading,
     isError: query.isError,
     goToNextPage,
     goToPreviousPage,

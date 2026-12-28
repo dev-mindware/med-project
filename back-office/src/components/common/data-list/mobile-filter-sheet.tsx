@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/sheet";
 import { Icon, SearchHandlerWrapper } from "@/components/common";
 import { cn } from "@/lib/utils";
+import { normalize } from "@/utils/normalize-string";
 import {
-  normalizeFilterText,
   parseMultiFilterValues,
   toggleMultiFilterValue,
   type ListFilterBarProps,
@@ -25,7 +25,7 @@ interface MobileFilterSheetProps extends ListFilterBarProps {
 }
 
 /**
- * Vista Mobile da Barra de Filtros (`sm:hidden`), padrão mindschool-frontend:
+ * Vista Mobile da Barra de Filtros (`sm:hidden`), copiada do `mindschool-frontend`:
  * Apresenta pesquisa + botão gatilho compacto com contador e abre um Bottom Sheet Drawer
  * com separação entre estado de rascunho (`draft`) e filtros aplicados (`applied`).
  */
@@ -47,27 +47,29 @@ export function MobileFilterSheet({
   mobileExtraControls,
   extraControls,
   extraActiveCount = 0,
+  toolbar,
   onApplyBatch,
   onClearAll,
 }: MobileFilterSheetProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const [optionQueries, setOptionQueries] = useState<Record<string, string>>({});
+  const [optionQueries, setOptionQueries] = useState<Record<string, string>>(
+    {}
+  );
 
   const extra = mobileExtraControls ?? extraControls;
   const hasSheetControls =
-    filters.length + sorts.length + (showDateRange ? 1 : 0) + (extra ? 1 : 0) > 0;
+    filters.length + sorts.length + (showDateRange ? 1 : 0) + (extra ? 1 : 0) >
+    0;
 
   const buildCurrentDraft = () => {
     const next: Record<string, string> = {
       __orderBy: orderBy || "",
-      __orderDirection: orderDirection || "desc",
+      __orderDirection: orderDirection || "asc",
       __startDate: startDate || "",
       __endDate: endDate || "",
     };
-    for (const def of filters) {
-      next[def.key] = def.value || "";
-    }
+    for (const def of filters) next[def.key] = def.value || "";
     return next;
   };
 
@@ -82,7 +84,7 @@ export function MobileFilterSheet({
   const handleResetDraft = () => {
     const empty: Record<string, string> = {
       __orderBy: "",
-      __orderDirection: "desc",
+      __orderDirection: "asc",
       __startDate: "",
       __endDate: "",
     };
@@ -103,7 +105,7 @@ export function MobileFilterSheet({
       if (sorts.length > 0) {
         const nextOrderBy = draft.__orderBy || null;
         const nextDir = nextOrderBy
-          ? ((draft.__orderDirection as "asc" | "desc") || "desc")
+          ? ((draft.__orderDirection as "asc" | "desc") || "asc")
           : null;
         if (
           nextOrderBy !== (orderBy || null) ||
@@ -129,17 +131,18 @@ export function MobileFilterSheet({
     for (const def of filters) {
       const nextVal = draft[def.key] || null;
       const curVal = def.value || null;
-      if (nextVal !== curVal) {
-        def.onChange(nextVal);
-      }
+      if (nextVal !== curVal) def.onChange(nextVal);
     }
 
     if (onSortChange) {
       const nextOrderBy = draft.__orderBy || null;
       const nextDir = nextOrderBy
-        ? ((draft.__orderDirection as "asc" | "desc") || "desc")
+        ? ((draft.__orderDirection as "asc" | "desc") || "asc")
         : null;
-      if (nextOrderBy !== (orderBy || null) || nextDir !== (orderDirection || null)) {
+      if (
+        nextOrderBy !== (orderBy || null) ||
+        nextDir !== (orderDirection || null)
+      ) {
         onSortChange(nextOrderBy, nextDir);
       }
     }
@@ -200,6 +203,7 @@ export function MobileFilterSheet({
             </Button>
           )}
         </div>
+        {toolbar && <div className="w-full [&>*]:w-full">{toolbar}</div>}
       </div>
 
       {hasSheetControls && (
@@ -226,7 +230,7 @@ export function MobileFilterSheet({
             </SheetHeader>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-5">
-              {/* Intervalo de Datas */}
+              {/* Intervalos de Datas */}
               {showDateRange && (
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-foreground">
@@ -269,10 +273,10 @@ export function MobileFilterSheet({
                 </div>
               )}
 
-              {/* Controlos Adicionais */}
+              {/* Controlos adicionais */}
               {extra && <div className="space-y-3">{extra}</div>}
 
-              {/* Filtros de Categoria / Estado / Tipo */}
+              {/* Filtros de Categoria / Estado (Única ou Múltipla, com pesquisa opcional) */}
               {filters.map((def) => {
                 const rawDraftVal = draft[def.key] ?? "";
                 const isMulti = def.selectionMode === "multi";
@@ -281,10 +285,10 @@ export function MobileFilterSheet({
                   : new Set(rawDraftVal ? [rawDraftVal] : []);
                 const showSearch = def.searchableOptions ?? def.options.length > 8;
                 const query = optionQueries[def.key] ?? "";
-                const normalizedQuery = normalizeFilterText(query.trim());
+                const normalizedQuery = normalize(query.trim());
                 const visibleOptions = normalizedQuery
                   ? def.options.filter((opt) =>
-                      normalizeFilterText(opt.label).includes(normalizedQuery)
+                      normalize(opt.label).includes(normalizedQuery)
                     )
                   : def.options;
 
@@ -524,3 +528,4 @@ export function MobileFilterSheet({
     </>
   );
 }
+

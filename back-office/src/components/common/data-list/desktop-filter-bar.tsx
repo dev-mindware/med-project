@@ -1,11 +1,9 @@
 "use client";
 
 import { DatePicker } from "@/components/ui/date-picker";
-import { Button } from "@/components/ui/button";
 import { SearchHandlerWrapper } from "@/components/common";
-import { FilterPopover } from "./filter-popover";
+import { FilterPopover } from "@/components/shared/filters/filter-popover";
 import type { ListFilterBarProps } from "./types";
-import { Icon } from "@/components/common";
 
 interface DesktopFilterBarProps extends ListFilterBarProps {
   localSearch: string;
@@ -13,9 +11,8 @@ interface DesktopFilterBarProps extends ListFilterBarProps {
 }
 
 /**
- * Vista Desktop da Barra de Filtros (`hidden sm:flex`), padrão mindschool-frontend:
- * Apresenta pesquisa, popovers inline de filtros, ordenação separada ("Ordenar por" + "Ordem"),
- * controlos adicionais e selectores de datas lado a lado.
+ * Vista Desktop da Barra de Filtros (`hidden sm:flex`), copiada do `mindschool-frontend`:
+ * Apresenta pesquisa, popovers inline de filtros/ordenação e selectores de datas lado a lado.
  */
 export function DesktopFilterBar({
   localSearch,
@@ -33,14 +30,13 @@ export function DesktopFilterBar({
   endDate,
   onDateRangeChange,
   extraControls,
-  onClearAll,
-  hasActiveFilters,
+  toolbar,
 }: DesktopFilterBarProps) {
-  const effectiveDirection = orderDirection || "desc";
+  const effectiveDirection = orderDirection || "asc";
 
   return (
-    <div className="hidden sm:flex sm:flex-col gap-3">
-      <div className="flex flex-row flex-wrap items-center gap-2.5">
+    <>
+      <div className="hidden sm:flex sm:flex-row sm:flex-wrap sm:items-center gap-3">
         {searchable && (
           <SearchHandlerWrapper
             search={localSearch}
@@ -49,7 +45,6 @@ export function DesktopFilterBar({
             placeholder={searchPlaceholder}
           />
         )}
-
         {filters.map((def) => (
           <FilterPopover
             key={def.key}
@@ -62,7 +57,6 @@ export function DesktopFilterBar({
             onChange={(v) => def.onChange(v ?? null)}
           />
         ))}
-
         {sorts.length > 0 && onSortChange && (
           <>
             <FilterPopover
@@ -72,7 +66,7 @@ export function DesktopFilterBar({
               value={orderBy || null}
               onChange={(v) => {
                 if (v) {
-                  onSortChange(v, effectiveDirection);
+                  onSortChange(v, orderDirection || "asc");
                 } else {
                   onSortChange(null, null);
                 }
@@ -88,52 +82,46 @@ export function DesktopFilterBar({
               value={orderBy ? effectiveDirection : null}
               onChange={(v) => {
                 if (v) {
-                  onSortChange(orderBy || sorts[0]?.value || "createdAt", v as "asc" | "desc");
+                  onSortChange(
+                    orderBy || sorts[0]?.value || "createdAt",
+                    v as "asc" | "desc"
+                  );
+                } else if (orderBy) {
+                  onSortChange(null, null);
                 }
               }}
             />
           </>
         )}
-
         {extraControls}
-
-        {hasActiveFilters && onClearAll && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onClearAll}
-            className="h-10 gap-1.5"
-          >
-            <Icon name="RotateCcw" className="w-3.5 h-3.5" />
-            Limpar
-          </Button>
-        )}
+        {toolbar && <div>{toolbar}</div>}
       </div>
 
       {showDateRange && onDateRangeChange && (
-        <div className="flex flex-row flex-wrap items-center gap-2.5">
-          <DatePicker
-            value={startDate ? new Date(`${startDate}T00:00:00`) : undefined}
-            onChange={(_, formatted) =>
-              onDateRangeChange(formatted ?? null, endDate ?? null)
-            }
-            placeholder={`${dateLabel}: depois de..`}
-            className="w-max min-w-[175px]"
-            disabledDates={undefined}
-          />
-          <DatePicker
-            value={endDate ? new Date(`${endDate}T00:00:00`) : undefined}
-            onChange={(_, formatted) =>
-              onDateRangeChange(startDate ?? null, formatted ?? null)
-            }
-            placeholder={`${dateLabel}: antes de..`}
-            className="w-max min-w-[175px]"
-            disabledDates={undefined}
-          />
+        <div className="hidden sm:flex flex-row gap-3 flex-wrap">
+          <div className="flex flex-row gap-3">
+            <DatePicker
+              value={startDate ? new Date(`${startDate}T00:00:00`) : undefined}
+              onChange={(_, formatted) =>
+                onDateRangeChange(formatted ?? null, endDate ?? null)
+              }
+              placeholder={`${dateLabel}: depois de..`}
+              className="w-max"
+              disabledDates={undefined}
+            />
+            <DatePicker
+              value={endDate ? new Date(`${endDate}T00:00:00`) : undefined}
+              onChange={(_, formatted) =>
+                onDateRangeChange(startDate ?? null, formatted ?? null)
+              }
+              placeholder={`${dateLabel}: antes de..`}
+              className="w-max"
+              disabledDates={undefined}
+            />
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

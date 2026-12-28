@@ -12,7 +12,9 @@ export interface FilterDef {
   icon: keyof typeof icons;
   options: FilterOption[];
   value: string | null | undefined;
+  /** Modo de selecção: único (padrão) ou múltiplo (checkbox). */
   selectionMode?: "single" | "multi";
+  /** Activa caixa de pesquisa interna para opções (por omissão activo quando há > 8 opções). */
   searchableOptions?: boolean;
   onChange: (value: string | null) => void;
 }
@@ -23,59 +25,70 @@ export interface SortOption {
 }
 
 export interface ListFilterBarProps {
-  /** Valor actual da pesquisa (sincronizado com URL) */
+  prefix?: string;
   search?: string | null;
   onSearchChange?: (value: string | null) => void;
   searchPlaceholder?: string;
   searchable?: boolean;
 
-  /** Popovers de filtro (padrão mindschool-frontend) */
   filters?: FilterDef[];
 
-  /** Ordenação separada: "Ordenar por" + "Ordem" (Crescente / Decrescente) */
   sorts?: SortOption[];
   orderBy?: string | null;
   orderDirection?: "asc" | "desc" | null;
-  onSortChange?: (orderBy: string | null, orderDirection: "asc" | "desc" | null) => void;
+  onSortChange?: (
+    orderBy: string | null,
+    orderDirection: "asc" | "desc" | null
+  ) => void;
 
-  /** Intervalo de datas (startDate / endDate em YYYY-MM-DD) */
   showDateRange?: boolean;
   dateLabel?: string;
   startDate?: string | null;
   endDate?: string | null;
-  onDateRangeChange?: (startDate: string | null, endDate: string | null) => void;
+  onDateRangeChange?: (
+    startDate: string | null,
+    endDate: string | null
+  ) => void;
 
   /** Controlos adicionais (ex.: PaginatedSelect para criador/evento ou Input de texto) */
   extraControls?: ReactNode;
   mobileExtraControls?: ReactNode;
   extraActiveCount?: number;
+  toolbar?: ReactNode;
 
-  /** Actualização em lote (usada pelo MobileFilterSheet para aplicar vários filtros numa única escrita na URL) */
+  /** Actualização em lote (usada pelo MobileFilterSheet ao clicar em Aplicar) */
   onApplyBatch?: (patch: Record<string, string | null>) => void;
 
-  /** Acção global de limpeza */
+  /** Limpeza global de filtros */
   onClearAll?: () => void;
   hasActiveFilters?: boolean;
+
+  /** Contadores opcionais mostrados ao lado de "Limpar filtros (N)" */
+  shown?: number;
+  total?: number;
 }
 
-export const normalizeFilterText = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
-export const parseMultiFilterValues = (raw: string | null | undefined): string[] =>
+/** Separa valores multi-selecionados serializados na URL por vírgula. */
+export const parseMultiFilterValues = (
+  raw: string | null | undefined
+): string[] =>
   (raw ?? "")
     .split(",")
     .map((v) => v.trim())
     .filter(Boolean);
 
+/** Alterna um valor numa lista multi-selecionada serializada por vírgula. */
 export const toggleMultiFilterValue = (
   raw: string | null | undefined,
   value: string
 ): string => {
   const current = parseMultiFilterValues(raw);
   const exists = current.includes(value);
-  const next = exists ? current.filter((v) => v !== value) : [...current, value];
+  const next = exists
+    ? current.filter((v) => v !== value)
+    : [...current, value];
   return next.join(",");
 };
+
+export const formatIsoDate = (d: Date) => d.toISOString().slice(0, 10);
+

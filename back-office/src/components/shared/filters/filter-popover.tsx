@@ -10,13 +10,13 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
-import { icons } from "lucide-react";
 import {
-  normalizeFilterText,
   parseMultiFilterValues,
   toggleMultiFilterValue,
   type FilterOption,
-} from "./types";
+} from "@/components/common/data-list/types";
+import { normalize } from "@/utils/normalize-string";
+import { icons } from "lucide-react";
 
 interface FilterPopoverProps {
   label: string;
@@ -39,7 +39,6 @@ export function FilterPopover({
 }: FilterPopoverProps) {
   const [query, setQuery] = useState("");
   const showSearch = searchableOptions ?? options.length > 8;
-
   const selectedSet = useMemo(
     () =>
       selectionMode === "multi"
@@ -49,31 +48,24 @@ export function FilterPopover({
   );
 
   const visibleOptions = useMemo(() => {
-    const q = normalizeFilterText(query.trim());
+    const q = normalize(query.trim());
     if (!q) return options;
-    return options.filter((opt) =>
-      normalizeFilterText(opt.label).includes(q)
-    );
+    return options.filter((opt) => normalize(opt.label).includes(q));
   }, [options, query]);
 
   const activeCount = selectedSet.size;
-  const activeSingleLabel =
-    selectionMode === "single" && value
-      ? options.find((opt) => opt.value === value)?.label
-      : null;
 
   return (
     <Popover onOpenChange={(open) => !open && setQuery("")}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           size="sm"
           variant={activeCount > 0 ? "default" : "outline"}
           className="w-full h-10 gap-2 sm:w-auto"
         >
-          <Icon name={icon} className="w-4 h-4 shrink-0" />
-          <span className="truncate max-w-[160px]">
-            {activeSingleLabel ? `${label}: ${activeSingleLabel}` : label}
-          </span>
+          <Icon name={icon} className="w-4 h-4" />
+          <span>{label}</span>
           {activeCount > 1 && (
             <span className="rounded-full bg-primary-foreground/20 px-1.5 text-xs font-semibold">
               {activeCount}
@@ -96,17 +88,15 @@ export function FilterPopover({
             </button>
           )}
         </div>
-
         {showSearch && (
           <Input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Pesquisar ${label.toLowerCase()}...`}
-            className="h-8 text-xs"
+            className="h-8 sm:min-h-8 text-xs"
           />
         )}
-
         <div className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5">
           {visibleOptions.map((opt) => {
             const isChecked = selectedSet.has(opt.value);
