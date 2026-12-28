@@ -15,6 +15,7 @@ export type ToponymsFilters = {
   search: string | null;
   limit: number | null;
   province: string | null;
+  assignmentBatchId: string | null;
 };
 
 export function useToponymsFilters() {
@@ -41,6 +42,7 @@ export function useToponymsFilters() {
     search: getParam("search") || urlSearch,
     limit: getParam("limit") ? parseInt(getParam("limit")!) : null,
     province: getParam("province"),
+    assignmentBatchId: getParam("assignmentBatchId"),
   };
 
   const setFilters = useCallback((newFilters: Partial<ToponymsFilters>) => {

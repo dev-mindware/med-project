@@ -10,6 +10,7 @@ export type VolnaFilters = {
   orderBy: string | null;
   orderDirection: "asc" | "desc" | null;
   limit: number | null;
+  assignmentBatchId: string | null;
 };
 
 export function useVolnaFilters() {
@@ -24,6 +25,7 @@ export function useVolnaFilters() {
     orderBy: getParam("orderBy"),
     orderDirection: getParam("orderDirection") as "asc" | "desc" | null,
     limit: getParam("limit") ? parseInt(getParam("limit")!) : null,
+    assignmentBatchId: getParam("assignmentBatchId"),
   };
 
   const setFilters = useCallback((newFilters: Partial<VolnaFilters>) => {

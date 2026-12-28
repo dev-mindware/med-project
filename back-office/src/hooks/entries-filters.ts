@@ -17,6 +17,7 @@ export type EntriesFilters = {
   endDate: string | null;
   search: string | null;
   limit: number | null;
+  assignmentBatchId: string | null;
 };
 
 export function useEntriesFilters() {
@@ -45,6 +46,7 @@ export function useEntriesFilters() {
     endDate: getParam("endDate"),
     search: getParam("search") || urlSearch,
     limit: getParam("limit") ? parseInt(getParam("limit")!) : null,
+    assignmentBatchId: getParam("assignmentBatchId"),
   };
 
   const setFilters = useCallback((newFilters: Partial<EntriesFilters>) => {

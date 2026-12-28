@@ -13,6 +13,7 @@ export type ForeignismsFilters = {
   endDate: string | null;
   search: string | null;
   limit: number | null;
+  assignmentBatchId: string | null;
 };
 
 export function useForeignismsFilters() {
@@ -37,6 +38,7 @@ export function useForeignismsFilters() {
     endDate: getParam("endDate"),
     search: getParam("search") || urlSearch,
     limit: getParam("limit") ? parseInt(getParam("limit")!) : null,
+    assignmentBatchId: getParam("assignmentBatchId"),
   };
 
   const setFilters = useCallback((newFilters: Partial<ForeignismsFilters>) => {
