@@ -12,10 +12,17 @@ import {
 } from "@/components";
 import { AnthroponymResponse } from "@/types";
 import { formatDateTime } from "@/utils";
+import { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { AnthroponymsFiltersTSX } from "./common/anthroponyms-filters";
 import { useAnthroponymActions, useAnthroponymsFilters, useAuth, useVonalpActions } from "@/hooks";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
+import {
+  BulkSupervisionBar,
+  CompletenessBadge,
+  ReviewQueueSheet,
+  StatusQuickTabs,
+} from "@/components/shared/supervision";
 import { DetailsAnthroponymModal, DeleteAnthroponymModal, AnthroponymModal, ReviewAnthroponymModal } from "./anthroponyms-modals";
 import { gender } from "@/constants";
 import { ButtonAddAnthroponym } from "./common/button-add-anthroponym";
@@ -23,10 +30,18 @@ import { VonalpImporter } from "@/components/templates/vonalp-importer";
 import { VonalpBadges, VonalpModal } from "@/components/templates/vonalp";
 
 export function AnthroponymsList() {
-  const { filters, page, setPage } = useAnthroponymsFilters();
+  const { filters, setFilters, page, setPage } = useAnthroponymsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useAnthroponymActions();
   const { markOrUnmark } = useVonalpActions("ANTHROPONYM");
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
+
+  const filtersKey = JSON.stringify(filters);
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page, filtersKey]);
     
   const {
     data: items,
@@ -44,6 +59,26 @@ export function AnthroponymsList() {
   });
 
   const { user } = useAuth();
+  const canSelect =
+    user?.role === "ADMIN" ||
+    user?.role === "SUPERVISOR" ||
+    user?.role === "OPERATOR";
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds]
+  );
+
+  const batchActions = (
+    <BulkSupervisionBar
+      module="anthroponyms"
+      queryKeysToInvalidate={[["anthroponyms"]]}
+      vonalpSourceType="ANTHROPONYM"
+      selectedItems={selectedItems}
+      onClearSelection={() => setSelectedIds([])}
+      onOpenReviewQueue={() => setReviewQueueOpen(true)}
+    />
+  );
 
   const columns: Column<AnthroponymResponse>[] = [
     { key: "name", header: "Nome" },
@@ -71,6 +106,11 @@ export function AnthroponymsList() {
         const status = item.approvalStatus || (item as any).status || ((item as any).isActive ? "ACTIVE" : "INACTIVE");
         return <ItemStatusBadge status={status} />;
       },
+    },
+    {
+      key: "completeness",
+      header: "Qualidade",
+      render: (_, item) => <CompletenessBadge module="anthroponyms" item={item} />,
     },
     {
       key: "vonalp",
@@ -160,7 +200,7 @@ export function AnthroponymsList() {
   ];
 
   if (isLoading) {
-    return <ListPageSkeleton cols={6} />;
+    return <ListPageSkeleton cols={7} />;
   }
 
   if (isError) {
@@ -181,6 +221,16 @@ export function AnthroponymsList() {
           <VonalpImporter kind="anthroponyms" />
         </div>
       </div>
+
+      <StatusQuickTabs
+        module="anthroponyms"
+        value={filters.approvalStatus}
+        onChange={(status) => {
+          setSelectedIds([]);
+          setFilters({ approvalStatus: status });
+        }}
+      />
+
       <AnthroponymsFiltersTSX />
 
       {items.length > 0 ? (
@@ -193,6 +243,10 @@ export function AnthroponymsList() {
           setPage={setPage}
           goToNextPage={goToNextPage}
           goToPreviousPage={goToPreviousPage}
+          selectable={canSelect}
+          selectedIds={selectedIds}
+          onSelectChange={setSelectedIds}
+          batchActions={batchActions}
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
@@ -202,6 +256,15 @@ export function AnthroponymsList() {
           icon="User"
         />
       )}
+
+      <ReviewQueueSheet
+        open={reviewQueueOpen}
+        onOpenChange={setReviewQueueOpen}
+        module="anthroponyms"
+        queryKeysToInvalidate={[["anthroponyms"]]}
+        items={selectedItems}
+        onCompleted={() => setSelectedIds([])}
+      />
 
       <DetailsAnthroponymModal />
       <DeleteAnthroponymModal />

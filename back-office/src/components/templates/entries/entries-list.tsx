@@ -12,31 +12,21 @@ import {
 } from "@/components";
 import { EntryResponse } from "@/types";
 import { formatDateTime } from "@/utils";
-import { useDebounce } from "use-debounce";
-import { useState } from "react";
-import { CheckCircle2, Globe, Trash2, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useEffect, useMemo, useState } from "react";
 import { EntriesFiltersTSX } from "./common/entries-filters";
 import {
   useEntryActions,
   useEntriesFilters,
-  useReviewEntry,
-  useBulkReviewEntries,
-  useBulkDeleteEntries,
   useAuth,
   useVonalpActions,
 } from "@/hooks";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
+import {
+  BulkSupervisionBar,
+  CompletenessBadge,
+  ReviewQueueSheet,
+  StatusQuickTabs,
+} from "@/components/shared/supervision";
 import { DetailsEntryModal, DeleteEntryModal, EntryModal } from "./entries-modals";
 import { ReviewEntryModal } from "./common/review-entry-modal";
 import { ButtonAddEntry } from "./common/button-add-entry";
@@ -45,108 +35,23 @@ import { VonalpImporter } from "@/components/templates/vonalp-importer";
 import { VonalpBadges, VonalpModal } from "@/components/templates/vonalp";
 
 export function EntriesList() {
-  const { filters, page, setPage } = useEntriesFilters();
+  const { filters, setFilters, page, setPage } = useEntriesFilters();
   const { handleEdit, handleDetails, handleDelete, handleReview } = useEntryActions();
   const { markOrUnmark } = useVonalpActions("ENTRY");
-  const { mutate: reviewEntry } = useReviewEntry();
-  const { mutate: bulkReview, isPending: isBulkReviewing } = useBulkReviewEntries();
-  const { mutate: bulkDelete, isPending: isBulkDeleting } = useBulkDeleteEntries();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [bulkActionType, setBulkActionType] = useState<"approve" | "publish" | "reject" | "delete" | null>(null);
+  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
 
   const { user } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
-  const isSupervisor = user?.role === "SUPERVISOR";
-  const canBulkReview = isAdmin || isSupervisor;
-  const canBulkDelete = isAdmin;
+  const canSelect =
+    user?.role === "ADMIN" ||
+    user?.role === "SUPERVISOR" ||
+    user?.role === "OPERATOR";
 
-  const handleConfirmBulkAction = () => {
-    if (!bulkActionType || selectedIds.length === 0) return;
-
-    if (bulkActionType === "approve" || bulkActionType === "publish") {
-      bulkReview(
-        { ids: selectedIds, status: "APPROVED" },
-        {
-          onSuccess: () => {
-            setSelectedIds([]);
-            setBulkActionType(null);
-          },
-        }
-      );
-    } else if (bulkActionType === "reject") {
-      bulkReview(
-        { ids: selectedIds, status: "REJECTED", reason: "Rejeição em massa via painel administrativo" },
-        {
-          onSuccess: () => {
-            setSelectedIds([]);
-            setBulkActionType(null);
-          },
-        }
-      );
-    } else if (bulkActionType === "delete") {
-      bulkDelete(selectedIds, {
-        onSuccess: () => {
-          setSelectedIds([]);
-          setBulkActionType(null);
-        },
-      });
-    }
-  };
-
-  const batchActions = (
-    <div className="flex flex-wrap items-center gap-2">
-      {canBulkReview && (
-        <>
-          <Button
-            size="sm"
-            variant="default"
-            className="h-8 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
-            onClick={() => setBulkActionType("approve")}
-            disabled={isBulkReviewing || isBulkDeleting}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Aprovar ({selectedIds.length})
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 gap-1.5 text-xs border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
-            onClick={() => setBulkActionType("publish")}
-            disabled={isBulkReviewing || isBulkDeleting}
-          >
-            <Globe className="w-3.5 h-3.5" />
-            Publicar ({selectedIds.length})
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 gap-1.5 text-xs text-amber-600 dark:text-amber-400 border-amber-500/40 hover:bg-amber-500/10"
-            onClick={() => setBulkActionType("reject")}
-            disabled={isBulkReviewing || isBulkDeleting}
-          >
-            <XCircle className="w-3.5 h-3.5" />
-            Rejeitar ({selectedIds.length})
-          </Button>
-        </>
-      )}
-
-      {canBulkDelete && (
-        <Button
-          size="sm"
-          variant="destructive"
-          className="h-8 gap-1.5 text-xs"
-          onClick={() => setBulkActionType("delete")}
-          disabled={isBulkReviewing || isBulkDeleting}
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-          Eliminar ({selectedIds.length})
-        </Button>
-      )}
-    </div>
-  );
+  const filtersKey = JSON.stringify(filters);
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page, filtersKey]);
 
   const cleanQueryParams = Object.fromEntries(
     Object.entries(filters).filter(([_, v]) => v !== null && v !== undefined && v !== "")
@@ -170,6 +75,22 @@ export function EntriesList() {
       limit: filters.limit || 20,
     },
   });
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds]
+  );
+
+  const batchActions = (
+    <BulkSupervisionBar
+      module="entries"
+      queryKeysToInvalidate={[["entries"]]}
+      vonalpSourceType="ENTRY"
+      selectedItems={selectedItems}
+      onClearSelection={() => setSelectedIds([])}
+      onOpenReviewQueue={() => setReviewQueueOpen(true)}
+    />
+  );
 
   const columns: Column<EntryResponse>[] = [
     {
@@ -250,6 +171,11 @@ export function EntriesList() {
         const status = item.approvalStatus || (item as any).status || ((item as any).isActive ? "ACTIVE" : "INACTIVE");
         return <ItemStatusBadge status={status} />;
       },
+    },
+    {
+      key: "completeness",
+      header: "Qualidade",
+      render: (_, item) => <CompletenessBadge module="entries" item={item} />,
     },
     {
       key: "vonalp",
@@ -339,7 +265,7 @@ export function EntriesList() {
   ];
 
   if (isLoading) {
-    return <ListPageSkeleton cols={9} />;
+    return <ListPageSkeleton cols={10} />;
   }
 
   if (isError) {
@@ -360,6 +286,16 @@ export function EntriesList() {
           <VonalpImporter kind="entries" />
         </div>
       </div>
+
+      <StatusQuickTabs
+        module="entries"
+        value={filters.approvalStatus}
+        onChange={(status) => {
+          setSelectedIds([]);
+          setFilters({ approvalStatus: status });
+        }}
+      />
+
       <EntriesFiltersTSX />
 
       {items.length > 0 ? (
@@ -372,7 +308,7 @@ export function EntriesList() {
           setPage={setPage}
           goToNextPage={goToNextPage}
           goToPreviousPage={goToPreviousPage}
-          selectable={canBulkReview || canBulkDelete}
+          selectable={canSelect}
           selectedIds={selectedIds}
           onSelectChange={setSelectedIds}
           batchActions={batchActions}
@@ -386,45 +322,14 @@ export function EntriesList() {
         />
       )}
 
-      <AlertDialog open={!!bulkActionType} onOpenChange={(open) => !open && setBulkActionType(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {bulkActionType === "approve" && `Aprovar ${selectedIds.length} ${selectedIds.length === 1 ? "entrada seleccionada" : "entradas seleccionadas"}?`}
-              {bulkActionType === "publish" && `Publicar ${selectedIds.length} ${selectedIds.length === 1 ? "entrada seleccionada" : "entradas seleccionadas"}?`}
-              {bulkActionType === "reject" && `Rejeitar ${selectedIds.length} ${selectedIds.length === 1 ? "entrada seleccionada" : "entradas seleccionadas"}?`}
-              {bulkActionType === "delete" && `Eliminar permanentemente ${selectedIds.length} ${selectedIds.length === 1 ? "entrada" : "entradas"}?`}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {bulkActionType === "approve" && "As entradas seleccionadas serão aprovadas e ficarão disponíveis com estado APROVADO."}
-              {bulkActionType === "publish" && "As entradas seleccionadas serão aprovadas e publicadas imediatamente no portal público."}
-              {bulkActionType === "reject" && "O estado de revisão das entradas seleccionadas será alterado para REJEITADO."}
-              {bulkActionType === "delete" && "Esta acção é irreversível. As entradas seleccionadas serão permanentemente removidas da base de dados."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isBulkReviewing || isBulkDeleting}>
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                handleConfirmBulkAction();
-              }}
-              className={
-                bulkActionType === "delete"
-                  ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  : bulkActionType === "reject"
-                  ? "bg-amber-600 text-white hover:bg-amber-700"
-                  : "bg-emerald-600 text-white hover:bg-emerald-700"
-              }
-              disabled={isBulkReviewing || isBulkDeleting}
-            >
-              {(isBulkReviewing || isBulkDeleting) ? "A processar..." : "Confirmar"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ReviewQueueSheet
+        open={reviewQueueOpen}
+        onOpenChange={setReviewQueueOpen}
+        module="entries"
+        queryKeysToInvalidate={[["entries"]]}
+        items={selectedItems}
+        onCompleted={() => setSelectedIds([])}
+      />
 
       <DetailsEntryModal />
       <DeleteEntryModal />

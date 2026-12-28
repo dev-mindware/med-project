@@ -12,10 +12,17 @@ import {
 } from "@/components";
 import { ForeignismResponse } from "@/types";
 import { formatDateTime } from "@/utils";
+import { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { ForeignismsFiltersTSX } from "./common/foreignisms-filters";
 import { useForeignismActions, useForeignismsFilters, useAuth, useVonalpActions } from "@/hooks";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
+import {
+  BulkSupervisionBar,
+  CompletenessBadge,
+  ReviewQueueSheet,
+  StatusQuickTabs,
+} from "@/components/shared/supervision";
 import { DetailsForeignismModal, DeleteForeignismModal, ForeignismModal, ReviewForeignismModal } from "./foreignisms-modals";
 import { grammatical_category } from "@/constants";
 import { ButtonAddForeignism } from "./common/button-add-foreignism";
@@ -23,10 +30,18 @@ import { VonalpImporter } from "@/components/templates/vonalp-importer";
 import { VonalpBadges, VonalpModal } from "@/components/templates/vonalp";
 
 export function ForeignismsList() {
-  const { filters, page, setPage } = useForeignismsFilters();
+  const { filters, setFilters, page, setPage } = useForeignismsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useForeignismActions();
   const { markOrUnmark } = useVonalpActions("FOREIGNISM");
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
+
+  const filtersKey = JSON.stringify(filters);
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page, filtersKey]);
     
   const {
     data: items,
@@ -44,6 +59,26 @@ export function ForeignismsList() {
   });
 
   const { user } = useAuth();
+  const canSelect =
+    user?.role === "ADMIN" ||
+    user?.role === "SUPERVISOR" ||
+    user?.role === "OPERATOR";
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds]
+  );
+
+  const batchActions = (
+    <BulkSupervisionBar
+      module="foreignisms"
+      queryKeysToInvalidate={[["foreignisms"]]}
+      vonalpSourceType="FOREIGNISM"
+      selectedItems={selectedItems}
+      onClearSelection={() => setSelectedIds([])}
+      onOpenReviewQueue={() => setReviewQueueOpen(true)}
+    />
+  );
 
   const columns: Column<ForeignismResponse>[] = [
     { key: "term", header: "Vocábulo" },
@@ -72,6 +107,11 @@ export function ForeignismsList() {
         const status = item.approvalStatus || (item as any).status || ((item as any).isActive ? "ACTIVE" : "INACTIVE");
         return <ItemStatusBadge status={status} />;
       },
+    },
+    {
+      key: "completeness",
+      header: "Qualidade",
+      render: (_, item) => <CompletenessBadge module="foreignisms" item={item} />,
     },
     {
       key: "vonalp",
@@ -161,7 +201,7 @@ export function ForeignismsList() {
   ];
 
   if (isLoading) {
-    return <ListPageSkeleton cols={7} />;
+    return <ListPageSkeleton cols={8} />;
   }
 
   if (isError) {
@@ -182,6 +222,16 @@ export function ForeignismsList() {
           <VonalpImporter kind="foreignisms" />
         </div>
       </div>
+
+      <StatusQuickTabs
+        module="foreignisms"
+        value={filters.approvalStatus}
+        onChange={(status) => {
+          setSelectedIds([]);
+          setFilters({ approvalStatus: status });
+        }}
+      />
+
       <ForeignismsFiltersTSX />
 
       {items.length > 0 ? (
@@ -194,6 +244,10 @@ export function ForeignismsList() {
           setPage={setPage}
           goToNextPage={goToNextPage}
           goToPreviousPage={goToPreviousPage}
+          selectable={canSelect}
+          selectedIds={selectedIds}
+          onSelectChange={setSelectedIds}
+          batchActions={batchActions}
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
@@ -203,6 +257,15 @@ export function ForeignismsList() {
           icon="Globe"
         />
       )}
+
+      <ReviewQueueSheet
+        open={reviewQueueOpen}
+        onOpenChange={setReviewQueueOpen}
+        module="foreignisms"
+        queryKeysToInvalidate={[["foreignisms"]]}
+        items={selectedItems}
+        onCompleted={() => setSelectedIds([])}
+      />
 
       <DetailsForeignismModal />
       <DeleteForeignismModal />

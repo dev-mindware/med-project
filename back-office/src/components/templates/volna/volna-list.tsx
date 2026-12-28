@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import {
   Action,
@@ -11,6 +12,12 @@ import {
   TitleList,
 } from "@/components";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
+import {
+  BulkSupervisionBar,
+  CompletenessBadge,
+  ReviewQueueSheet,
+  StatusQuickTabs,
+} from "@/components/shared/supervision";
 import { grammatical_category } from "@/constants";
 import { useAuth, useVolnaActions, useVolnaFilters } from "@/hooks";
 import { usePagination } from "@/hooks/common";
@@ -22,9 +29,17 @@ import { DeleteVolnaModal, DetailsVolnaModal, ReviewVolnaModal, VolnaModal } fro
 
 export function VolnaList() {
   const { user } = useAuth();
-  const { filters, page, setPage } = useVolnaFilters();
+  const { filters, setFilters, page, setPage } = useVolnaFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleDetails, handleEdit, handleReview, handleDelete } = useVolnaActions();
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
+
+  const filtersKey = JSON.stringify(filters);
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page, filtersKey]);
 
   const {
     data: items,
@@ -40,6 +55,26 @@ export function VolnaList() {
     queryKey: ["volna"],
     queryParams: { ...filters, search: debounceSearch, page },
   });
+
+  const canSelect =
+    user?.role === "ADMIN" ||
+    user?.role === "SUPERVISOR" ||
+    user?.role === "OPERATOR";
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds]
+  );
+
+  const batchActions = (
+    <BulkSupervisionBar
+      module="volna"
+      queryKeysToInvalidate={[["volna"]]}
+      selectedItems={selectedItems}
+      onClearSelection={() => setSelectedIds([])}
+      onOpenReviewQueue={() => setReviewQueueOpen(true)}
+    />
+  );
 
   const columns: Column<VolnaTermResponse>[] = [
     { key: "term", header: "Vocábulo" },
@@ -62,6 +97,11 @@ export function VolnaList() {
       key: "approvalStatus",
       header: "Estado",
       render: (_, item) => <ItemStatusBadge status={item.approvalStatus} />,
+    },
+    {
+      key: "completeness",
+      header: "Qualidade",
+      render: (_, item) => <CompletenessBadge module="volna" item={item} />,
     },
     {
       key: "action",
@@ -93,7 +133,7 @@ export function VolnaList() {
     },
   ];
 
-  if (isLoading) return <ListPageSkeleton cols={6} />;
+  if (isLoading) return <ListPageSkeleton cols={7} />;
   if (isError) return <RequestError refetch={refetch} message="Erro ao carregar os dados" />;
 
   return (
@@ -105,6 +145,16 @@ export function VolnaList() {
         />
         <ButtonAddVolna />
       </div>
+
+      <StatusQuickTabs
+        module="volna"
+        value={filters.approvalStatus}
+        onChange={(status) => {
+          setSelectedIds([]);
+          setFilters({ approvalStatus: status });
+        }}
+      />
+
       <VolnaFiltersTSX />
 
       {items.length > 0 ? (
@@ -117,6 +167,10 @@ export function VolnaList() {
           setPage={setPage}
           goToNextPage={goToNextPage}
           goToPreviousPage={goToPreviousPage}
+          selectable={canSelect}
+          selectedIds={selectedIds}
+          onSelectChange={setSelectedIds}
+          batchActions={batchActions}
           emptyMessage="Nenhum vocábulo VOLNA encontrado"
         />
       ) : (
@@ -126,6 +180,15 @@ export function VolnaList() {
           icon="Languages"
         />
       )}
+
+      <ReviewQueueSheet
+        open={reviewQueueOpen}
+        onOpenChange={setReviewQueueOpen}
+        module="volna"
+        queryKeysToInvalidate={[["volna"]]}
+        items={selectedItems}
+        onCompleted={() => setSelectedIds([])}
+      />
 
       <DetailsVolnaModal />
       <DeleteVolnaModal />

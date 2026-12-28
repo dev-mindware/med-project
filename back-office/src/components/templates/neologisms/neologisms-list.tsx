@@ -12,9 +12,16 @@ import {
 } from "@/components";
 import { NeologismResponse } from "@/types";
 import { formatDateTime } from "@/utils";
+import { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { useAuth, useNeologismActions, useNeologismsFilters } from "@/hooks";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
+import {
+  BulkSupervisionBar,
+  CompletenessBadge,
+  ReviewQueueSheet,
+  StatusQuickTabs,
+} from "@/components/shared/supervision";
 import { grammatical_category } from "@/constants";
 import { NeologismsFiltersTSX } from "./common/neologisms-filters";
 import { ButtonAddNeologism } from "./common/button-add-neologism";
@@ -24,10 +31,18 @@ import { NeologismModal } from "./neologisms-modals/neologism-modal";
 import { ReviewNeologismModal } from "./neologisms-modals/review-neologism-modal";
 
 export function NeologismsList() {
-  const { filters, page, setPage } = useNeologismsFilters();
+  const { filters, setFilters, page, setPage } = useNeologismsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useNeologismActions();
   const { user } = useAuth();
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
+
+  const filtersKey = JSON.stringify(filters);
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page, filtersKey]);
 
   const {
     data: items,
@@ -43,6 +58,26 @@ export function NeologismsList() {
     queryKey: ["neologisms"],
     queryParams: { ...filters, search: debounceSearch, page },
   });
+
+  const canSelect =
+    user?.role === "ADMIN" ||
+    user?.role === "SUPERVISOR" ||
+    user?.role === "OPERATOR";
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds]
+  );
+
+  const batchActions = (
+    <BulkSupervisionBar
+      module="neologisms"
+      queryKeysToInvalidate={[["neologisms"]]}
+      selectedItems={selectedItems}
+      onClearSelection={() => setSelectedIds([])}
+      onOpenReviewQueue={() => setReviewQueueOpen(true)}
+    />
+  );
 
   const columns: Column<NeologismResponse>[] = [
     { key: "entry", header: "Neologismo" },
@@ -71,6 +106,11 @@ export function NeologismsList() {
       key: "status",
       header: "Estado",
       render: (_, item) => <ItemStatusBadge status={item.approvalStatus} />,
+    },
+    {
+      key: "completeness",
+      header: "Qualidade",
+      render: (_, item) => <CompletenessBadge module="neologisms" item={item} />,
     },
     {
       key: "action",
@@ -102,7 +142,7 @@ export function NeologismsList() {
     },
   ];
 
-  if (isLoading) return <ListPageSkeleton cols={7} />;
+  if (isLoading) return <ListPageSkeleton cols={8} />;
   if (isError) return <RequestError refetch={refetch} message="Erro ao carregar os dados" />;
 
   return (
@@ -114,6 +154,16 @@ export function NeologismsList() {
         />
         <ButtonAddNeologism />
       </div>
+
+      <StatusQuickTabs
+        module="neologisms"
+        value={filters.approvalStatus}
+        onChange={(status) => {
+          setSelectedIds([]);
+          setFilters({ approvalStatus: status });
+        }}
+      />
+
       <NeologismsFiltersTSX />
 
       {items.length > 0 ? (
@@ -126,6 +176,10 @@ export function NeologismsList() {
           setPage={setPage}
           goToNextPage={goToNextPage}
           goToPreviousPage={goToPreviousPage}
+          selectable={canSelect}
+          selectedIds={selectedIds}
+          onSelectChange={setSelectedIds}
+          batchActions={batchActions}
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
@@ -135,6 +189,15 @@ export function NeologismsList() {
           icon="BookA"
         />
       )}
+
+      <ReviewQueueSheet
+        open={reviewQueueOpen}
+        onOpenChange={setReviewQueueOpen}
+        module="neologisms"
+        queryKeysToInvalidate={[["neologisms"]]}
+        items={selectedItems}
+        onCompleted={() => setSelectedIds([])}
+      />
 
       <DetailsNeologismModal />
       <DeleteNeologismModal />

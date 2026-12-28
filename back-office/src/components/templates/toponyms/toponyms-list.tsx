@@ -12,10 +12,17 @@ import {
 } from "@/components";
 import { ToponymResponse } from "@/types";
 import { formatDateTime } from "@/utils";
+import { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { ToponymsFiltersTSX } from "./common/toponyms-filters";
 import { useToponymActions, useToponymsFilters, useAuth, useVonalpActions } from "@/hooks";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
+import {
+  BulkSupervisionBar,
+  CompletenessBadge,
+  ReviewQueueSheet,
+  StatusQuickTabs,
+} from "@/components/shared/supervision";
 import { DetailsToponymModal, DeleteToponymModal, ToponymModal, ReviewToponymModal } from "./toponyms-modals";
 import { ao_provinces, findProvince, findMunicipality } from "@/constants/toponym";
 import { ButtonAddToponym } from "./common/button-add-toponym";
@@ -23,10 +30,18 @@ import { VonalpImporter } from "@/components/templates/vonalp-importer";
 import { VonalpBadges, VonalpModal } from "@/components/templates/vonalp";
 
 export function ToponymsList() {
-  const { filters, page, setPage } = useToponymsFilters();
+  const { filters, setFilters, page, setPage } = useToponymsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useToponymActions();
   const { markOrUnmark } = useVonalpActions("TOPONYM");
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
+
+  const filtersKey = JSON.stringify(filters);
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [page, filtersKey]);
     
   const {
     data: items,
@@ -44,6 +59,26 @@ export function ToponymsList() {
   });
 
   const { user } = useAuth();
+  const canSelect =
+    user?.role === "ADMIN" ||
+    user?.role === "SUPERVISOR" ||
+    user?.role === "OPERATOR";
+
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id)),
+    [items, selectedIds]
+  );
+
+  const batchActions = (
+    <BulkSupervisionBar
+      module="toponyms"
+      queryKeysToInvalidate={[["toponyms"]]}
+      vonalpSourceType="TOPONYM"
+      selectedItems={selectedItems}
+      onClearSelection={() => setSelectedIds([])}
+      onOpenReviewQueue={() => setReviewQueueOpen(true)}
+    />
+  );
 
   const columns: Column<ToponymResponse>[] = [
     { 
@@ -95,6 +130,11 @@ export function ToponymsList() {
         const status = item.approvalStatus || (item as any).status || ((item as any).isActive ? "ACTIVE" : "INACTIVE");
         return <ItemStatusBadge status={status} />;
       },
+    },
+    {
+      key: "completeness",
+      header: "Qualidade",
+      render: (_, item) => <CompletenessBadge module="toponyms" item={item} />,
     },
     {
       key: "vonalp",
@@ -184,7 +224,7 @@ export function ToponymsList() {
   ];
 
   if (isLoading) {
-    return <ListPageSkeleton cols={7} />;
+    return <ListPageSkeleton cols={8} />;
   }
 
   if (isError) {
@@ -205,6 +245,16 @@ export function ToponymsList() {
           <VonalpImporter kind="toponyms" />
         </div>
       </div>
+
+      <StatusQuickTabs
+        module="toponyms"
+        value={filters.approvalStatus}
+        onChange={(status) => {
+          setSelectedIds([]);
+          setFilters({ approvalStatus: status });
+        }}
+      />
+
       <ToponymsFiltersTSX />
 
       {items.length > 0 ? (
@@ -217,6 +267,10 @@ export function ToponymsList() {
           setPage={setPage}
           goToNextPage={goToNextPage}
           goToPreviousPage={goToPreviousPage}
+          selectable={canSelect}
+          selectedIds={selectedIds}
+          onSelectChange={setSelectedIds}
+          batchActions={batchActions}
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
@@ -226,6 +280,15 @@ export function ToponymsList() {
           icon="MapPin"
         />
       )}
+
+      <ReviewQueueSheet
+        open={reviewQueueOpen}
+        onOpenChange={setReviewQueueOpen}
+        module="toponyms"
+        queryKeysToInvalidate={[["toponyms"]]}
+        items={selectedItems}
+        onCompleted={() => setSelectedIds([])}
+      />
 
       <DetailsToponymModal />
       <DeleteToponymModal />

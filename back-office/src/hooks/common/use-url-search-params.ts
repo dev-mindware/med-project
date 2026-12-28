@@ -1,7 +1,7 @@
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useCallback } from "react";
 
-export function useURLSearchParams(prefix?: string) {
+export function useURLSearchParams(_prefix?: string) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -21,7 +21,11 @@ export function useURLSearchParams(prefix?: string) {
       } else {
         params.set(key, value);
       }
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+      if (key !== "page") {
+        params.set("page", "1");
+      }
+      const qs = params.toString();
+      router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
     },
     [searchParams, pathname, router]
   );
@@ -29,42 +33,55 @@ export function useURLSearchParams(prefix?: string) {
   const setParams = useCallback(
     (newParams: Record<string, string | null | undefined>) => {
       const params = new URLSearchParams(searchParams.toString());
+      let touchesNonPage = false;
+
       Object.entries(newParams).forEach(([key, value]) => {
+        if (key !== "page") touchesNonPage = true;
         if (value === null || value === undefined || value === "") {
           params.delete(key);
         } else {
           params.set(key, value);
         }
       });
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+
+      if (touchesNonPage && !("page" in newParams)) {
+        params.set("page", "1");
+      }
+
+      const qs = params.toString();
+      router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
     },
     [searchParams, pathname, router]
   );
 
-  const clearParams = useCallback((newParams?: Record<string, string | null | undefined>) => {
-    const params = new URLSearchParams();
-    if (newParams) {
-      Object.entries(newParams).forEach(([key, value]) => {
-        if (value !== null && value !== undefined && value !== "") {
-          params.set(key, value);
-        }
+  const clearParams = useCallback(
+    (newParams?: Record<string, string | null | undefined>) => {
+      const params = new URLSearchParams();
+      if (newParams) {
+        Object.entries(newParams).forEach(([key, value]) => {
+          if (value !== null && value !== undefined && value !== "") {
+            params.set(key, value);
+          }
+        });
+      }
+      const queryString = params.toString();
+      router.replace(`${pathname}${queryString ? `?${queryString}` : ""}`, {
+        scroll: false,
       });
-    }
-    const queryString = params.toString();
-    router.push(`${pathname}${queryString ? `?${queryString}` : ""}`, { scroll: false });
-  }, [pathname, router]);
+    },
+    [pathname, router]
+  );
 
-  const page = parseInt(searchParams.get("page") || "1");
+  const page = parseInt(searchParams.get("page") || "1", 10) || 1;
   const setPage = useCallback(
     (p: number) => {
       const params = new URLSearchParams(searchParams.toString());
       params.set("page", p.toString());
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
     [searchParams, pathname, router]
   );
 
-  // Convenience for search param
   const search = getParam("search") || "";
   const setSearch = useCallback(
     (value: string) => {
