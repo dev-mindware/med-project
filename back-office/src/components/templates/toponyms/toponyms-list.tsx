@@ -5,7 +5,8 @@ import {
   RequestError,
   GenericTable,
   ListPageSkeleton,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   ButtonOnlyAction,
   TitleList,
   Action,
@@ -30,7 +31,7 @@ import { VonalpImporter } from "@/components/templates/vonalp-importer";
 import { VonalpBadges, VonalpModal } from "@/components/templates/vonalp";
 
 export function ToponymsList() {
-  const { filters, setFilters, page, setPage } = useToponymsFilters();
+  const { filters, clearAllFilters, setFilters, page, setPage } = useToponymsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useToponymActions();
   const { markOrUnmark } = useVonalpActions("TOPONYM");
@@ -181,7 +182,7 @@ export function ToponymsList() {
         if (isAdmin || isSupervisor) {
           actions.push(
             {
-              label: "Revisão",
+              label: "Rever",
               onClick: handleReview,
               icon: "CircleCheckBig",
               variant: "default" as const,
@@ -275,10 +276,12 @@ export function ToponymsList() {
           />
         </div>
       ) : (
-        <EmptyState
-          description="Adicione novos registos"
-          title="Nenhum Registo Encontrado"
+        <ListEmptyState
           icon="MapPin"
+          title="Ainda não há topónimos"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={<ButtonAddToponym />}
         />
       )}
 

@@ -65,7 +65,7 @@ export const menuItems: MenuStructure = {
       items: [
         { name: "Utilizadores", url: "/administration/users" },
         { name: "Atribuição de Lotes", url: "/administration/assignments" },
-        { name: "Logs de Auditoria", url: "/administration/audit-logs" },
+        { name: "Registos de Auditoria", url: "/administration/audit-logs" },
         { name: "Relatórios", url: "/administration/reports" },
       ]
     },

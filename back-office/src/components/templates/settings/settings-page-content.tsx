@@ -157,7 +157,7 @@ export function SettingsPageContent() {
 
         <main className="rounded-lg border bg-background p-4 md:p-6">
           {activeSection === "profile" && (
-            <SettingsPanel title="Meu Perfil" description="Faça a gestão das suas informações pessoais e do avatar.">
+            <SettingsPanel title="O Meu Perfil" description="Faça a gestão das suas informações pessoais e do avatar.">
               <section className="rounded-lg border bg-card p-4">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-4">
@@ -263,7 +263,7 @@ export function SettingsPageContent() {
           {activeSection === "notifications" && (
             <SettingsPanel title="Notificações" description="Defina os avisos que quer acompanhar na aplicação.">
               <PreferenceRow title="Aprovações pendentes" description="Receber avisos quando houver conteúdos à espera de revisão." checked={notificationPrefs.pendingApprovals} onChange={(pendingApprovals) => setNotificationPrefs({ ...notificationPrefs, pendingApprovals })} />
-              <PreferenceRow title="Correções solicitadas" description="Receber avisos quando um conteúdo precisar de correção." checked={notificationPrefs.correctionRequests} onChange={(correctionRequests) => setNotificationPrefs({ ...notificationPrefs, correctionRequests })} />
+              <PreferenceRow title="Correcções solicitadas" description="Receber avisos quando um conteúdo precisar de correcção." checked={notificationPrefs.correctionRequests} onChange={(correctionRequests) => setNotificationPrefs({ ...notificationPrefs, correctionRequests })} />
               <PreferenceRow title="Notificações por email" description="Receber resumo por email quando o serviço estiver activo." checked={notificationPrefs.emailNotifications} onChange={(emailNotifications) => setNotificationPrefs({ ...notificationPrefs, emailNotifications })} />
             </SettingsPanel>
           )}

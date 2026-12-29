@@ -85,7 +85,7 @@ export function PieChartInteractiveCustom({
             className="ml-auto h-7 w-[130px] rounded-lg pl-2.5"
             aria-label="Select a value"
           >
-            <SelectValue placeholder="Selecionar" />
+            <SelectValue placeholder="Seleccionar" />
           </SelectTrigger>
           <SelectContent align="end" className="rounded-xl">
             {items.map((key) => {

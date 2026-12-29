@@ -69,7 +69,7 @@ export function EventRegistrationFormContent({
           placeholder="Ex: João Silva"
         />
         <Input
-          label="E-mail"
+          label="Email"
           {...register("email")}
           error={errors.email?.message}
           placeholder="Ex: joao@email.com"

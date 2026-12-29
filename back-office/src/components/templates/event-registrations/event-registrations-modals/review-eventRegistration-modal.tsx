@@ -14,7 +14,7 @@ export function ReviewEventRegistrationModal() {
   return (
     <GlobalModal
       id="REVIEW_MODAL"
-      title="Revisar Inscrição"
+      title="Rever Inscrição"
       description={`Alterar o status da inscrição de ${currentEventRegistration.name}`}
       canClose
       className="!w-max"

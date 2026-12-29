@@ -3,16 +3,8 @@
 import { ListFilterBar } from "@/components/shared";
 import { grammatical_category } from "@/constants";
 import { useVolnaFilters } from "@/hooks";
+import { APPROVAL_STATUS_OPTIONS } from "@/constants/approval-status";
 import { angolanNationalLanguages } from "./angolan-languages";
-
-const APPROVAL_STATUS_OPTIONS = [
-  { label: "Rascunho", value: "DRAFT" },
-  { label: "Pendente", value: "PENDING_APPROVAL" },
-  { label: "Aprovado", value: "APPROVED" },
-  { label: "Rejeitado", value: "REJECTED" },
-  { label: "Correcção Necessária", value: "NEEDS_CORRECTION" },
-  { label: "Arquivado", value: "ARCHIVED" },
-];
 
 const SORT_OPTIONS = [
   { label: "Data de criação", value: "createdAt" },

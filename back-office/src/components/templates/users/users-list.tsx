@@ -5,7 +5,8 @@ import {
   RequestError,
   GenericTable,
   ListPageSkeleton,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   ButtonOnlyAction,
   TitleList,
 } from "@/components";
@@ -20,7 +21,7 @@ import { ButtonAddUser } from "./common/button-add-user";
 import { ItemRoleBadge } from "@/components/common/badges";
 
 export function UsersList() {
-  const { filters, page, setPage } = useUsersFilters();
+  const { filters, clearAllFilters, page, setPage } = useUsersFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const {
     handleEdit,
@@ -57,7 +58,7 @@ export function UsersList() {
     },
     {
       key: "assignedLetters",
-      header: "Escopo (Letras)",
+      header: "Âmbito (Letras)",
       render: (_, item) => {
         const letters = (item as any).assignedLetters || [];
         if (letters.length === 0) {
@@ -124,7 +125,7 @@ export function UsersList() {
               variant: "default",
             },
             {
-              label: "Mudar Role",
+              label: "Alterar função",
               onClick: handleUpdateRole,
               icon: "ShieldAlert",
               variant: "default",
@@ -191,10 +192,12 @@ export function UsersList() {
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
-        <EmptyState
-          description="Adicione novos registos"
-          title="Nenhum Registo Encontrado"
+        <ListEmptyState
           icon="Users"
+          title="Ainda não há utilizadores"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={<ButtonAddUser />}
         />
       )}
 

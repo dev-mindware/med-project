@@ -150,7 +150,7 @@ export function EventFormContent({ action, currentEvent }: EventFormContentProps
             error={errors.startDate?.message}
           />
           <Input
-            label="Data de Término"
+            label="Data de Fim"
             type="datetime-local"
             {...register("endDate")}
             error={errors.endDate?.message}

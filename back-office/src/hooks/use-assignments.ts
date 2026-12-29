@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { assignmentsService } from "@/services/assignments-service";
+import type { SupervisionModule } from "@/services/bulk-supervision-service";
 import type {
   CreateAssignmentPayload,
   PreviewAssignmentPayload,
@@ -31,7 +32,7 @@ export function useAssignmentsSummary(enabled = true) {
 
 export function usePreviewAssignment(
   payload: PreviewAssignmentPayload,
-  enabled = true
+  enabled = true,
 ) {
   return useQuery({
     queryKey: ["assignments-preview", payload],
@@ -41,6 +42,15 @@ export function usePreviewAssignment(
   });
 }
 
+const VOCABULARY_MODULES: SupervisionModule[] = [
+  "entries",
+  "toponyms",
+  "anthroponyms",
+  "foreignisms",
+  "neologisms",
+  "volna",
+];
+
 export function useAssignmentMutations() {
   const queryClient = useQueryClient();
 
@@ -48,9 +58,11 @@ export function useAssignmentMutations() {
     void queryClient.invalidateQueries({ queryKey: ["assignments"] });
     void queryClient.invalidateQueries({ queryKey: ["assignments-summary"] });
     void queryClient.invalidateQueries({ queryKey: ["assignments-preview"] });
-    void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    void queryClient.invalidateQueries({ queryKey: ["stats"] });
-    void queryClient.invalidateQueries({ queryKey: ["status-counts"] });
+    void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    // Listas e contagens por estado: [módulo, ...] e [módulo, "status-counts"]
+    for (const name of VOCABULARY_MODULES) {
+      void queryClient.invalidateQueries({ queryKey: [name] });
+    }
   };
 
   const createBatch = useMutation({
@@ -58,13 +70,13 @@ export function useAssignmentMutations() {
       assignmentsService.create(payload),
     onSuccess: (batch) => {
       SucessMessage(
-        `Lote criado com ${batch.assignedCount.toLocaleString("pt-PT")} registo(s) atribuído(s) a ${batch.assignee.name}.`
+        `Lote criado com ${batch.assignedCount.toLocaleString("pt-PT")} registo(s) atribuído(s) a ${batch.assignee.name}.`,
       );
       invalidateAll();
     },
     onError: (err: any) => {
       ErrorMessage(
-        err?.response?.data?.message || "Erro ao criar lote de atribuição."
+        err?.response?.data?.message || "Erro ao criar lote de atribuição.",
       );
     },
   });
@@ -85,7 +97,7 @@ export function useAssignmentMutations() {
     },
     onError: (err: any) => {
       ErrorMessage(
-        err?.response?.data?.message || "Erro ao reatribuir o lote."
+        err?.response?.data?.message || "Erro ao reatribuir o lote.",
       );
     },
   });

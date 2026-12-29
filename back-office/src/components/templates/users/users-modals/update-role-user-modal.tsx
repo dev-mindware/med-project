@@ -1,5 +1,6 @@
 "use client";
 import { Button, GlobalModal } from "@/components";
+import { displayRoleLabel } from "@/components/common/badges"
 import { currentUserStore, useModal } from "@/stores";
 import { ErrorMessage } from "@/utils/messages";
 import { useUpdateRoleUser } from "@/hooks";
@@ -48,9 +49,9 @@ export function UpdateRoleUserModal() {
             <SelectValue placeholder="Seleccione uma função" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ADMIN">ADMIN</SelectItem>
-            <SelectItem value="SUPERVISOR">SUPERVISOR</SelectItem>
-            <SelectItem value="OPERATOR">OPERATOR</SelectItem>
+            <SelectItem value="ADMIN">{displayRoleLabel("ADMIN")}</SelectItem>
+            <SelectItem value="SUPERVISOR">{displayRoleLabel("SUPERVISOR")}</SelectItem>
+            <SelectItem value="OPERATOR">{displayRoleLabel("OPERATOR")}</SelectItem>
           </SelectContent>
         </Select>
 

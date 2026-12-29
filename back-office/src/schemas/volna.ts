@@ -12,9 +12,6 @@ export const volnaSchema = z.object({
 
 export type VolnaFormData = z.infer<typeof volnaSchema>;
 
-export const reviewVolnaSchema = z.object({
-  status: z.enum(["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED", "NEEDS_CORRECTION", "ARCHIVED"]),
-  reason: z.string().trim().optional(),
-});
 
-export type ReviewVolnaFormData = z.infer<typeof reviewVolnaSchema>;
+
+

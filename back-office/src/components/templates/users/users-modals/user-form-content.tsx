@@ -22,7 +22,7 @@ interface UserFormContentProps {
 
 const roleOptions = [
   { label: "Administrador (Acesso Total)", value: "ADMIN" },
-  { label: "Supervisor (Revisão & Escopo)", value: "SUPERVISOR" },
+  { label: "Supervisor (Revisão & Âmbito)", value: "SUPERVISOR" },
   { label: "Operador (Inserção & Edição)", value: "OPERATOR" },
 ];
 
@@ -164,7 +164,7 @@ export function UserFormContent({ action, currentUser }: UserFormContentProps) {
           <div className="space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Com mais de <strong>250.000 entradas</strong> no acervo, selecione as letras iniciais
+                Com mais de <strong>250.000 entradas</strong> no acervo, seleccione as letras iniciais
                 pelas quais este utilizador responderá (ex: <em>Supervisor 1 cuida da letra A</em>, etc.).
               </p>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -242,7 +242,7 @@ export function UserFormContent({ action, currentUser }: UserFormContentProps) {
                   </>
                 ) : (
                   <>
-                    Nenhuma letra específica selecionada. O supervisor terá supervisão de todas as entradas do acervo (A a Z).
+                    Nenhuma letra específica seleccionada. O supervisor terá supervisão de todas as entradas do acervo (A a Z).
                   </>
                 )}
               </span>

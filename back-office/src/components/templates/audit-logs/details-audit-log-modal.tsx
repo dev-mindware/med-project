@@ -60,7 +60,7 @@ export function DetailsAuditLogModal() {
         <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <DetailRow label="Data" value={format(new Date(log.createdAt), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })} />
           <DetailRow label="Resultado" value={translateStatus(log.status)} />
-          <DetailRow label="Ator" value={log.actor?.name || "Sistema"} />
+          <DetailRow label="Actor" value={log.actor?.name || "Sistema"} />
           <DetailRow label="Função do ator" value={translateRole(log.actor?.role || log.actorRole)} />
           <DetailRow label="Acção" value={translateAction(log.action)} />
           <DetailRow label="Entidade" value={translateEntity(log.entity)} />

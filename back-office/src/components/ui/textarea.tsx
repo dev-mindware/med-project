@@ -8,10 +8,13 @@ type Props = React.ComponentProps<"textarea"> & {
 };
 
 function Textarea({ className, label, error, ...props }: Props) {
+  const autoId = React.useId();
+  const id = props.id ?? autoId;
+
   return (
     <div className="w-full">
       {label && (
-        <label className="block mb-1 text-sm font-medium text-foreground">
+        <label htmlFor={id} className="block mb-1 text-sm font-medium text-foreground">
           {label}
         </label>
       )}
@@ -21,9 +24,12 @@ function Textarea({ className, label, error, ...props }: Props) {
           "border-input resize-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
           className
         )}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         {...props}
+        id={id}
       />
-      {error && <AlertError errorMessage={error} />}
+      {error && <AlertError id={id} errorMessage={error} />}
     </div>
   );
 }

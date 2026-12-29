@@ -16,7 +16,8 @@ import {
   GenericTable,
   Column,
   RequestError,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   TitleList,
 } from "@/components/common";
 import { AuditLogsFilters } from "./common/audit-logs-filters";
@@ -28,7 +29,7 @@ import {
 } from "./audit-log-translations";
 
 export function AuditLogsList() {
-  const { filters, page, setPage } = useAuditLogsFilters();
+  const { filters, clearAllFilters, page, setPage } = useAuditLogsFilters();
   const { openModal } = useModal();
 
   const {
@@ -69,7 +70,7 @@ export function AuditLogsList() {
   const columns: Column<AuditLogResponse>[] = [
     {
       key: "actor",
-      header: "Ator",
+      header: "Actor",
       render: (_, log) => (
         <div className="flex flex-col">
           <span className="text-sm font-medium">{log.actor?.name || "Sistema"}</span>
@@ -151,7 +152,7 @@ export function AuditLogsList() {
     <div className="mt-6 space-y-8">
       <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
         <TitleList
-          title="Logs de Auditoria"
+          title="Registos de Auditoria"
           suTitle="Acompanhe as actividades e alterações realizadas no sistema"
         />
         <div className="flex flex-wrap justify-end gap-2">
@@ -173,13 +174,14 @@ export function AuditLogsList() {
           setPage={setPage}
           goToNextPage={goToNextPage}
           goToPreviousPage={goToPreviousPage}
-          emptyMessage="Nenhum log de auditoria encontrado."
+          emptyMessage="Nenhum registo de auditoria encontrado."
         />
       ) : (
-        <EmptyState
-          title="Nenhum log encontrado"
-          description="Não existem registos de auditoria para os filtros selecionados."
+        <ListEmptyState
           icon="History"
+          title="Ainda não há registos de auditoria"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
         />
       )}
     </div>

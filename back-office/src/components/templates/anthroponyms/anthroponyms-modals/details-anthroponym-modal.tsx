@@ -63,11 +63,11 @@ export function DetailsAnthroponymModal() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
             <DetailRow label="Nome Próprio / Antropónimo" value={currentAnthroponym.name} />
-            <DetailRow label="Gênero" value={currentAnthroponym.gender || "—"} />
+            <DetailRow label="Género" value={currentAnthroponym.gender || "—"} />
             <DetailRow label="Etimologia / Origem" value={currentAnthroponym.etymology || "—"} />
             <DetailRow label="Significado Cultural" value={currentAnthroponym.meaning || "—"} />
-            <DetailRow label="Sobrenome / Linhagem" value={currentAnthroponym.surname || "—"} />
-            <DetailRow label="Significado do Sobrenome" value={currentAnthroponym.surnameMeaning || "—"} />
+            <DetailRow label="Apelido / Linhagem" value={currentAnthroponym.surname || "—"} />
+            <DetailRow label="Significado do Apelido" value={currentAnthroponym.surnameMeaning || "—"} />
             <DetailRow label="Figura Histórica Associada" value={currentAnthroponym.historicalFigure || "—"} />
             <DetailRow label="Pseudónimo Histórico" value={currentAnthroponym.historicalFigurePseudonym || "—"} />
             <DetailRow label="Domínio Histórico / Relevância" value={currentAnthroponym.historicalFigureDomain || "—"} />

@@ -19,7 +19,7 @@ export function RequestError({ refetch, message }: Props) {
             Erro de Carregamento
           </h2>
           <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-            {message || "Ocorreu um erro ao carregar os dados do servidor. Por favor, verifique sua conexão ou tente novamente."}
+            {message || "Ocorreu um erro ao carregar os dados do servidor. Verifique a sua ligação e tente novamente."}
           </p>
         </div>
         <Button

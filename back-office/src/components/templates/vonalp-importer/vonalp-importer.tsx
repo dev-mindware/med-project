@@ -259,7 +259,7 @@ export function VonalpImporter({ kind }: { kind: VonalpImportKind }) {
                   <Icon name={phase === "validating" ? "LoaderCircle" : "CloudUpload"} className={cn("h-6 w-6 text-primary", phase === "validating" && "animate-spin")} />
                 </span>
                 <span className="text-sm font-semibold">
-                  {fileName || "Arraste ou clique para selecionar o ficheiro Excel"}
+                  {fileName || "Arraste ou clique para seleccionar o ficheiro Excel"}
                 </span>
                 <span className="mt-1 text-xs text-muted-foreground">
                   Apenas .xlsx, maximo 5MB e ate 1000 linhas

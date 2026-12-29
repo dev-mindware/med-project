@@ -51,7 +51,7 @@ export function ButtonOnlyAction<T>({ data, actions }: Props<T>) {
           size="icon"
           variant="ghost"
           className="rounded-full shadow-none"
-          aria-label="Open actions menu"
+          aria-label="Abrir menu de acções"
         >
           <Icon name="Ellipsis" size={16} aria-hidden="true" />
         </Button>

@@ -23,8 +23,8 @@ export function DeleteVolnaModal() {
     <GlobalModal
       id="VOLNA_DELETE_MODAL"
       title="Eliminar VOLNA"
-      description="Tem a certeza de que pretende eliminar este vocábulo?"
-      className="!w-max"
+      description={`O vocábulo «${currentVolnaTerm?.term ?? ""}» será eliminado. Esta acção não pode ser desfeita.`}
+      className="sm:max-w-md"
     >
       {open["VOLNA_DELETE_MODAL"] && (
         <div className="mt-4 flex justify-end gap-3">

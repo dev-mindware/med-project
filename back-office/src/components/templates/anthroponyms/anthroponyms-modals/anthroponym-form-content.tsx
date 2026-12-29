@@ -105,7 +105,7 @@ export function AnthroponymFormContent({ action, currentAnthroponym }: Anthropon
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Apelido/Sobrenome"
+            label="Apelido"
             startIcon="Users"
             {...register("surname")}
             error={errors.surname?.message}
@@ -151,7 +151,7 @@ export function AnthroponymFormContent({ action, currentAnthroponym }: Anthropon
             error={errors.historicalFigurePseudonym?.message}
           />
           <Input
-            label="Domínio de Atuação"
+            label="Domínio de Actuação"
             startIcon="Briefcase"
             {...register("historicalFigureDomain")}
             error={errors.historicalFigureDomain?.message}

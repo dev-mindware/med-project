@@ -121,8 +121,8 @@ export function ManageOperatorsUserModal() {
 
         <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm text-muted-foreground z-10">
           {selectedOperatorIds.length === 0
-            ? "Nenhum operador selecionado para este supervisor."
-            : `${selectedOperatorIds.length} operador(es) selecionado(s).`}
+            ? "Nenhum operador seleccionado para este supervisor."
+            : `${selectedOperatorIds.length} operador(es) seleccionado(s).`}
         </div>
       </div>
     </GlobalModal>

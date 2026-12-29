@@ -47,9 +47,50 @@ export const QUICK_REASONS = [
   "Registo duplicado",
 ] as const;
 
+export function appendReason(current: string, chip: string): string {
+  const trimmed = current.trim();
+  if (!trimmed) return chip;
+  if (trimmed.toLowerCase().includes(chip.toLowerCase())) return current;
+  return `${trimmed}; ${chip}`;
+}
+
+/** Motivos frequentes, como botões que preenchem o campo do motivo. */
+export function QuickReasonChips({
+  onPick,
+}: {
+  onPick: (chip: string) => void;
+}) {
+  return (
+    <div
+      className="flex flex-wrap gap-1.5"
+      role="group"
+      aria-label="Motivos frequentes"
+    >
+      {QUICK_REASONS.map((chip) => (
+        <Badge
+          key={chip}
+          variant="outline"
+          asChild
+          className="min-h-6 cursor-pointer"
+        >
+          <button type="button" onClick={() => onPick(chip)}>
+            + {chip}
+          </button>
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
 type BulkDialogMode = "approve" | "correction" | "reject" | "delete" | null;
 
-interface BulkSupervisionBarProps<T extends { id: string; createdById?: string | null; approvalStatus?: string }> {
+interface BulkSupervisionBarProps<
+  T extends {
+    id: string;
+    createdById?: string | null;
+    approvalStatus?: string;
+  },
+> {
   module: SupervisionModule;
   queryKeysToInvalidate: string[][];
   vonalpSourceType?: VonalpSourceType;
@@ -59,7 +100,11 @@ interface BulkSupervisionBarProps<T extends { id: string; createdById?: string |
 }
 
 export function BulkSupervisionBar<
-  T extends { id: string; createdById?: string | null; approvalStatus?: string },
+  T extends {
+    id: string;
+    createdById?: string | null;
+    approvalStatus?: string;
+  },
 >({
   module,
   queryKeysToInvalidate,
@@ -87,7 +132,10 @@ export function BulkSupervisionBar<
   const [dialogMode, setDialogMode] = useState<BulkDialogMode>(null);
   const [reason, setReason] = useState("");
 
-  const selectedIds = useMemo(() => selectedItems.map((i) => i.id), [selectedItems]);
+  const selectedIds = useMemo(
+    () => selectedItems.map((i) => i.id),
+    [selectedItems],
+  );
 
   const { completeIds, incompleteCount } = useMemo(() => {
     const complete: string[] = [];
@@ -102,12 +150,13 @@ export function BulkSupervisionBar<
     return { completeIds: complete, incompleteCount: incomplete };
   }, [module, selectedItems]);
 
+  const userId = user?.id;
   const operatorDraftIds = useMemo(() => {
-    if (!isOperator || !user?.id) return [];
+    if (!isOperator || !userId) return [];
     return selectedItems
-      .filter((i) => i.createdById === user.id && i.approvalStatus === "DRAFT")
+      .filter((i) => i.createdById === userId && i.approvalStatus === "DRAFT")
       .map((i) => i.id);
-  }, [isOperator, selectedItems, user?.id]);
+  }, [isOperator, selectedItems, userId]);
 
   const closeDialog = () => {
     setDialogMode(null);
@@ -124,7 +173,7 @@ export function BulkSupervisionBar<
           onClearSelection();
           closeDialog();
         },
-      }
+      },
     );
   };
 
@@ -138,7 +187,7 @@ export function BulkSupervisionBar<
           onClearSelection();
           closeDialog();
         },
-      }
+      },
     );
   };
 
@@ -155,7 +204,7 @@ export function BulkSupervisionBar<
 
   const handleVonalp = (
     action: "mark" | "unmark",
-    vocabularyType: VonalpVocabularyType
+    vocabularyType: VonalpVocabularyType,
   ) => {
     if (selectedIds.length === 0) return;
     bulkVonalp(
@@ -164,17 +213,8 @@ export function BulkSupervisionBar<
         onSuccess: () => {
           onClearSelection();
         },
-      }
+      },
     );
-  };
-
-  const appendChip = (chip: string) => {
-    setReason((prev) => {
-      const trimmed = prev.trim();
-      if (!trimmed) return chip;
-      if (trimmed.toLowerCase().includes(chip.toLowerCase())) return prev;
-      return `${trimmed}; ${chip}`;
-    });
   };
 
   if (selectedIds.length === 0) return null;
@@ -315,7 +355,8 @@ export function BulkSupervisionBar<
             <AlertDialogTitle>Aprovar registos seleccionados?</AlertDialogTitle>
             <AlertDialogDescription>
               Está prestes a aprovar {selectedIds.length}{" "}
-              {selectedIds.length === 1 ? "registo" : "registos"} para publicação oficial.
+              {selectedIds.length === 1 ? "registo" : "registos"} para
+              publicação oficial.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -324,10 +365,12 @@ export function BulkSupervisionBar<
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-semibold">
-                  {incompleteCount} de {selectedIds.length} itens têm campos obrigatórios em falta.
+                  {incompleteCount} de {selectedIds.length} itens têm campos
+                  obrigatórios em falta.
                 </p>
                 <p className="text-xs opacity-90">
-                  Pode aprovar apenas os {completeIds.length} registos completos ou avançar com todos.
+                  Pode aprovar apenas os {completeIds.length} registos completos
+                  ou avançar com todos.
                 </p>
               </div>
             </div>
@@ -376,24 +419,18 @@ export function BulkSupervisionBar<
                 : `Rejeitar ${selectedIds.length} registo(s)`}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Indique o motivo que será enviado aos operadores para todos os itens seleccionados.
+              Indique o motivo que será enviado aos operadores para todos os
+              itens seleccionados.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_REASONS.map((chip) => (
-                <Badge
-                  key={chip}
-                  variant="outline"
-                  onClick={() => appendChip(chip)}
-                >
-                  + {chip}
-                </Badge>
-              ))}
-            </div>
+            <QuickReasonChips
+              onPick={(chip) => setReason((prev) => appendReason(prev, chip))}
+            />
 
             <Textarea
+              label="Motivo *"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Descreva o motivo ou as correcções necessárias..."
@@ -411,7 +448,7 @@ export function BulkSupervisionBar<
               disabled={isBulkReviewing || reason.trim().length === 0}
               onClick={() =>
                 handleFeedbackAction(
-                  dialogMode === "correction" ? "NEEDS_CORRECTION" : "REJECTED"
+                  dialogMode === "correction" ? "NEEDS_CORRECTION" : "REJECTED",
                 )
               }
             >
@@ -432,7 +469,9 @@ export function BulkSupervisionBar<
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar registos seleccionados?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Eliminar registos seleccionados?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {isAdmin
                 ? `Esta acção é irreversível e eliminará permanentemente ${selectedIds.length} registo(s).`
@@ -459,4 +498,3 @@ export function BulkSupervisionBar<
     </>
   );
 }
-

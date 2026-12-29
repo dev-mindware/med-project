@@ -1,33 +1,19 @@
 "use client";
-import { GlobalModal, Button, ButtonSubmit } from "@/components";
-import { ReviewEntryFormContent } from "./review-entry-form-content";
-import { useEntryActions } from "@/hooks";
-import { useModal } from "@/stores";
+
+import { ReviewRecordModal } from "@/components/shared/supervision";
+import { useReviewEntry } from "@/hooks";
+import { currentEntryStore } from "@/stores";
 
 export function ReviewEntryModal() {
-  const { selectedEntry } = useEntryActions();
-  const { closeModal } = useModal();
-
-  if (!selectedEntry) return null;
+  const { currentEntry } = currentEntryStore();
+  const { mutateAsync } = useReviewEntry();
 
   return (
-    <GlobalModal
-      id="review-entry"
-      title={`Revisão: ${selectedEntry.entry}`}
-      description="Actualize o estado de aprovação e adicione observações sobre esta entrada."
-      className="!w-max"
-      footer={
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={() => closeModal("review-entry")}>
-            Cancelar
-          </Button>
-          <ButtonSubmit form="review-entry-form">
-            Guardar Revisão
-          </ButtonSubmit>
-        </div>
-      }
-    >
-      <ReviewEntryFormContent entry={selectedEntry} />
-    </GlobalModal>
+    <ReviewRecordModal
+      modalId="review-entry"
+      record={currentEntry}
+      name={currentEntry?.entry}
+      onReview={mutateAsync}
+    />
   );
 }

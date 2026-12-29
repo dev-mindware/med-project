@@ -5,7 +5,8 @@ import {
   RequestError,
   GenericTable,
   ListPageSkeleton,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   ButtonOnlyAction,
   Action,
 } from "@/components";
@@ -20,7 +21,7 @@ import { DetailsEventRegistrationModal, DeleteEventRegistrationModal, EventRegis
 import { useAuth } from "@/hooks";
 
 export function EventRegistrationsList() {
-  const { filters, page, setPage } = useEventRegistrationsFilters();
+  const { filters, clearAllFilters, page, setPage } = useEventRegistrationsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview, handleToggleAttendance } = useEventRegistrationActions();
   const { user } = useAuth();
@@ -157,10 +158,11 @@ export function EventRegistrationsList() {
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
-        <EmptyState
-          description="Adicione novos registos"
-          title="Nenhum Registo Encontrado"
+        <ListEmptyState
           icon="Ticket"
+          title="Ainda não há inscrições"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
         />
       )}
 

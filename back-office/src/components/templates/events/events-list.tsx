@@ -5,7 +5,8 @@ import {
   RequestError,
   GenericTable,
   ListPageSkeleton,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   ButtonOnlyAction,
   TitleList,
   Action,
@@ -23,7 +24,7 @@ import { useAuth } from "@/hooks";
 
 export function EventsList() {
   const { user } = useAuth();
-  const { filters, page, setPage } = useEventsFilters();
+  const { filters, clearAllFilters, page, setPage } = useEventsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useEventActions();
     
@@ -156,10 +157,12 @@ export function EventsList() {
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
-        <EmptyState
-          description="Adicione novos registos"
-          title="Nenhum Registo Encontrado"
+        <ListEmptyState
           icon="Calendar"
+          title="Ainda não há eventos"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={user?.role === "ADMIN" && <ButtonAddEvent />}
         />
       )}
 

@@ -36,7 +36,7 @@ const getNestedValue = (obj: any, path: string): any => {
 export function AsyncCreatableSelectField({
   endpoint,
   label,
-  placeholder = "Digite para buscar...",
+  placeholder = "Escreva para pesquisar...",
   value,
   onChange,
   displayFields = ["name"],
@@ -207,7 +207,7 @@ export function AsyncCreatableSelectField({
         inputId={inputId}
         noOptionsMessage={({ inputValue }) => {
           if (inputValue.length > 0 && inputValue.length < minChars) {
-            return `Digite pelo menos ${minChars} caracteres`;
+            return `Escreva pelo menos ${minChars} caracteres`;
           }
           return "Nenhum resultado encontrado";
         }}

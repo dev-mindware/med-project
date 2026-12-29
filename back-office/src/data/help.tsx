@@ -3,11 +3,11 @@ import React from "react";
 export const helpFaqs = [
   {
     question: "Porque não consigo editar este registo linguístico?",
-    answer: "O registo pode estar fora do seu perfil de acesso, já aprovado, ou atribuído a outro supervisor. Apenas registos no estado 'Rascunho' (DRAFT) ou que pertençam à sua autoria (identificador de criador) podem ser editados diretamente."
+    answer: "O registo pode estar fora do seu perfil de acesso, já aprovado, ou atribuído a outro supervisor. Apenas registos no estado 'Rascunho' (DRAFT) ou que pertençam à sua autoria (identificador de criador) podem ser editados directamente."
   },
   {
-    question: "O que significam os estados Rascunho, Aguarda Aprovação ou Necessita Correção?",
-    answer: "Rascunho é a fase inicial de criação. Aguarda Aprovação significa que o vocábulo submetido aguarda revisão de um superior. Necessita Correção indica que um Supervisor analisou o vocábulo e o devolveu com um motivo (justificação) exigindo ajustes antes de uma nova submissão."
+    question: "O que significam os estados Rascunho, Pendente ou Por Corrigir?",
+    answer: "Rascunho é a fase inicial de criação. Pendente significa que o vocábulo submetido aguarda revisão de um superior. Por Corrigir indica que um Supervisor analisou o vocábulo e o devolveu com um motivo (justificação) exigindo ajustes antes de uma nova submissão."
   },
   {
     question: "Porque estou a receber erros ao pesquisar muito rápido?",
@@ -27,7 +27,7 @@ export const helpFaqs = [
   },
   {
     question: "Como anexar uma imagem ou ficheiro de áudio?",
-    answer: "Nos formulários que suportam esta funcionalidade, o sistema utiliza pontos de submissão seguros para multimédia e associa-os diretamente ao identificador da entidade. Os vídeos, por motivos de performance, são integrados como links do YouTube."
+    answer: "Nos formulários que suportam esta funcionalidade, o sistema utiliza pontos de submissão seguros para multimédia e associa-os directamente ao identificador da entidade. Os vídeos, por motivos de performance, são integrados como links do YouTube."
   },
   {
     question: "Quem tem acesso ao histórico de quem modificou os dados?",
@@ -71,7 +71,7 @@ export const helpCardsData: HelpCardItem[] = [
     roleIcon: "Briefcase",
     roleContent: {
       ADMIN: <p>Como Administrador, tem acesso completo a todas as áreas. Pode realizar a gestão global do sistema, configurar permissões base e gerir relatórios do sistema.</p>,
-      SUPERVISOR: <p>Como Supervisor, o seu foco principal é o acesso e a revisão avançada de conteúdo. Encontra no seu <em>dashboard</em> os itens que aguardam aprovação e poderá gerir diretamente a produção da sua equipa.</p>,
+      SUPERVISOR: <p>Como Supervisor, o seu foco principal é o acesso e a revisão avançada de conteúdo. Encontra no seu <em>dashboard</em> os itens que aguardam aprovação e poderá gerir directamente a produção da sua equipa.</p>,
       OPERATOR: <p>Como Operador, é o principal responsável pela inserção de dados. Tem restrições sobre a edição de registos: os seus itens ficam sob controlo de revisão e só pode editar registos que sejam da sua autoria ou que se encontrem no estado "Rascunho".</p>
     }
   },
@@ -93,7 +93,7 @@ export const helpCardsData: HelpCardItem[] = [
     roleIcon: "LockKeyhole",
     roleContent: {
       ADMIN: <p>Tem a capacidade de aceder e analisar as rotas de Auditoria de Sistema, permitindo cruzar identificadores ("autor"), acções e entidades modificadas por qualquer membro do sistema.</p>,
-      SUPERVISOR: <p>As suas permissões conferem a capacidade de transitar a informação entre os estados do sistema, nomeadamente para Aguarda Aprovação, Aprovado, Rejeitado e Necessita Correção.</p>,
+      SUPERVISOR: <p>As suas permissões conferem a capacidade de transitar a informação entre os estados do sistema, nomeadamente para Pendente, Aprovado, Rejeitado e Por Corrigir.</p>,
       OPERATOR: <p>Ao nível da protecção da informação, qualquer alteração drástica necessitará de aprovação e todas as consultas são filtradas implicitamente para proteger conteúdos de rascunhos alheios (filtros de autoria).</p>
     }
   },
@@ -139,8 +139,8 @@ export const helpCardsData: HelpCardItem[] = [
     roleIcon: "FileText",
     roleContent: {
       ADMIN: <p>Tem o poder de forçar edições ou arquivar permanentemente qualquer vocábulo em qualquer módulo linguístico, independentemente do autor e do estado de aprovação em que este se encontre.</p>,
-      SUPERVISOR: <p>Utilize as rotas de revisão para transitar os vocábulos da sua equipa do estado "Aguarda Aprovação" para "Aprovado". Se necessitar rejeitar ou enviar para correção, o preenchimento do motivo (justificação) é sempre obrigatório.</p>,
-      OPERATOR: <p>Lembre-se: os campos assinalados com asterisco no documento de referência são obrigatórios na submissão. Se um vocábulo submetido voltar para o estado "Necessita Correcção", verifique o motivo deixado pelo seu Supervisor e submeta as alterações solicitadas.</p>
+      SUPERVISOR: <p>Utilize as rotas de revisão para transitar os vocábulos da sua equipa do estado "Pendente" para "Aprovado". Se necessitar rejeitar ou enviar para correcção, o preenchimento do motivo (justificação) é sempre obrigatório.</p>,
+      OPERATOR: <p>Lembre-se: os campos assinalados com asterisco no documento de referência são obrigatórios na submissão. Se um vocábulo submetido voltar para o estado "Por Corrigir", verifique o motivo deixado pelo seu Supervisor e submeta as alterações solicitadas.</p>
     }
   },
   {

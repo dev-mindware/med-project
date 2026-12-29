@@ -7,7 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/hooks/auth";
+import { displayRoleLabel } from "@/components/common/badges/item-role-badge";
+import { useAuth } from "@/hooks/auth"
 
 type Props = {
   routePath?: string;
@@ -76,7 +77,7 @@ export function PageWrapper({
                     className="text-[10px] text-muted-foreground uppercase font-medium"
                     title={user?.role}
                   >
-                    {user?.role || "SEM PERFIL"}
+                    {user?.role ? displayRoleLabel(user.role) : "Sem perfil"}
                   </span>
                 </div>
               </div>

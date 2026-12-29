@@ -28,6 +28,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     { label, error, startIcon, endIcon, className, type = "text", onChange, value, name, disabled, ...props },
     ref
   ) => {
+    const autoId = React.useId();
+    const id = props.id ?? autoId;
     const [showPassword, setShowPassword] = React.useState(false);
     const isPassword = type === "password";
     const isQuantidade = type === "quantity";
@@ -71,7 +73,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full">
         {label && (
-          <label className="block mb-1 text-sm font-medium text-foreground">
+          <label htmlFor={id} className="block mb-1 text-sm font-medium text-foreground">
             {label}
           </label>
         )}
@@ -80,6 +82,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <div className="flex items-center w-full gap-2">
             <button
               type="button"
+              aria-label="Diminuir"
               onClick={handleDecrement}
               disabled={disabled}
               className="flex items-center justify-center w-10 h-10 rounded-md bg-muted hover:bg-muted/80 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -111,13 +114,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                   "disabled:cursor-not-allowed disabled:opacity-50",
                   "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 )}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${id}-error` : undefined}
                 {...props}
+                id={id}
                 disabled={disabled}
               />
             </div>
 
             <button
               type="button"
+              aria-label="Aumentar"
               onClick={handleIncrement}
               disabled={disabled}
               className="flex items-center justify-center w-10 h-10 rounded-md bg-muted hover:bg-muted/80 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -153,11 +160,15 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 "flex-1 bg-transparent placeholder:text-muted-foreground text-foreground outline-none text-left",
                 "disabled:cursor-not-allowed disabled:opacity-50"
               )}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
               {...props}
+              id={id}
             />
             {isPassword && (
               <button
                 type="button"
+                aria-label={showPassword ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
                 onClick={() => setShowPassword(!showPassword)}
                 className="ml-2 text-muted-foreground focus:outline-none"
               >
@@ -178,7 +189,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </div>
         )}
 
-        {error && <AlertError errorMessage={error} />}
+        {error && <AlertError id={id} errorMessage={error} />}
       </div>
     );
   }

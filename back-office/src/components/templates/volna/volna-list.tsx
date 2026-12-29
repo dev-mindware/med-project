@@ -5,7 +5,8 @@ import {
   Action,
   ButtonOnlyAction,
   Column,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   GenericTable,
   ListPageSkeleton,
   RequestError,
@@ -29,7 +30,7 @@ import { DeleteVolnaModal, DetailsVolnaModal, ReviewVolnaModal, VolnaModal } fro
 
 export function VolnaList() {
   const { user } = useAuth();
-  const { filters, setFilters, page, setPage } = useVolnaFilters();
+  const { filters, clearAllFilters, setFilters, page, setPage } = useVolnaFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleDetails, handleEdit, handleReview, handleDelete } = useVolnaActions();
 
@@ -122,7 +123,7 @@ export function VolnaList() {
         }
 
         if (isAdmin || isSupervisor) {
-          actions.push({ label: "Alterar estado", onClick: handleReview, icon: "CircleCheckBig", variant: "default" as const });
+          actions.push({ label: "Rever", onClick: handleReview, icon: "CircleCheckBig", variant: "default" as const });
         }
 
         if (isAdmin || isSupervisor || (isOperator && isOwner && isDraft)) {
@@ -178,10 +179,12 @@ export function VolnaList() {
           />
         </div>
       ) : (
-        <EmptyState
-          description="Adicione vocábulos das línguas nacionais de Angola"
-          title="Nenhum vocábulo VOLNA encontrado"
+        <ListEmptyState
           icon="Languages"
+          title="Ainda não há vocábulos VOLNA"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={<ButtonAddVolna />}
         />
       )}
 

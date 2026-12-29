@@ -6,14 +6,16 @@ import {
   Action,
   ButtonOnlyAction,
   Column,
-  EmptyState,
+  ListEmptyState,
   GenericTable,
   ListPageSkeleton,
   RequestError,
   TitleList,
 } from "@/components";
 import { ItemRoleBadge } from "@/components/common/badges";
-import { ListFilterBar, PaginatedSelect } from "@/components/shared";
+import { ListFilterBar } from "@/components/shared";
+import { APPROVAL_STATUS_LABELS } from "@/constants/approval-status";
+import { AssigneeSelect } from "./assignee-select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -37,22 +39,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SelectField } from "@/components/ui/select-field";
 import {
   useAssignments,
   useAssignmentMutations,
   usePreviewAssignment,
 } from "@/hooks/use-assignments";
-import { usePagination, useURLSearchParams } from "@/hooks/common";
+import { useURLSearchParams } from "@/hooks/common";
 import { formatDateTime } from "@/utils";
 import { normalize } from "@/utils/normalize-string";
-import type { UserResponse } from "@/types";
+
 import type {
   AssignmentModule,
   AssignmentVocabularyScope,
@@ -86,9 +82,9 @@ const SCOPE_OPTIONS: { value: AssignmentVocabularyScope; label: string }[] = [
 ];
 
 const RECORD_STATUS_OPTIONS = [
-  { value: "PENDING_APPROVAL", label: "Pendentes de aprovação" },
-  { value: "DRAFT", label: "Rascunhos" },
-  { value: "NEEDS_CORRECTION", label: "Por corrigir" },
+  ...(["PENDING_APPROVAL", "DRAFT", "NEEDS_CORRECTION"] as const).map(
+    (value) => ({ value, label: APPROVAL_STATUS_LABELS[value] }),
+  ),
   { value: "ALL", label: "Qualquer estado" },
 ];
 
@@ -98,11 +94,7 @@ const SORT_OPTIONS = [
   { label: "Total de registos", value: "assignedCount" },
 ];
 
-const ROLE_LABELS: Record<string, string> = {
-  ADMIN: "Administrador",
-  SUPERVISOR: "Supervisor",
-  OPERATOR: "Operador",
-};
+const MAX_QUANTITY = 50000;
 
 const PAGE_SIZE = 20;
 
@@ -132,21 +124,6 @@ export function AssignmentsView() {
 
   const { createBatch, reassignBatch, revokeBatch } = useAssignmentMutations();
 
-  const [usersPage, setUsersPage] = useState(1);
-  const {
-    data: users = [],
-    totalPages: usersTotalPages,
-    isLoading: isLoadingUsers,
-  } = usePagination<UserResponse>({
-    endpoint: "/users",
-    queryKey: ["users-lookup-all"],
-    queryParams: { page: usersPage, limit: 50, isActive: "true" },
-    staleTime: 5 * 60 * 1000,
-    prefetchNextPage: false,
-  });
-
-  const usersOptions = users.map((u) => ({ label: u.name, value: u.id }));
-
   // Create modal state
   const [createOpen, setCreateOpen] = useState(false);
   const [assigneeId, setAssigneeId] = useState("");
@@ -168,7 +145,7 @@ export function AssignmentsView() {
 
   const selectedModuleMeta = useMemo(
     () => MODULE_OPTIONS.find((m) => m.value === module)!,
-    [module]
+    [module],
   );
 
   const previewPayload = useMemo(
@@ -184,13 +161,23 @@ export function AssignmentsView() {
       vocabularyScope,
       approvalStatus,
       letter,
-    ]
+    ],
   );
 
-  const { data: preview, isFetching: isPreviewLoading } = usePreviewAssignment(
-    previewPayload,
-    createOpen
-  );
+  const {
+    data: preview,
+    isFetching: isPreviewLoading,
+    isError: isPreviewError,
+    refetch: refetchPreview,
+  } = usePreviewAssignment(previewPayload, createOpen);
+  const available = preview?.availableCount;
+  const quantityNumber = Number(quantity);
+  const quantityError =
+    !Number.isInteger(quantityNumber) ||
+    quantityNumber < 1 ||
+    quantityNumber > MAX_QUANTITY
+      ? `Indique um número inteiro entre 1 e ${MAX_QUANTITY.toLocaleString("pt-PT")}.`
+      : undefined;
 
   // Client-side search + sort + pagination sobre os lotes devolvidos
   const processedBatches = useMemo(() => {
@@ -202,7 +189,7 @@ export function AssignmentsView() {
           normalize(b.title).includes(q) ||
           normalize(b.assignee.name).includes(q) ||
           normalize(b.moduleLabel).includes(q) ||
-          normalize(b.notes ?? "").includes(q)
+          normalize(b.notes ?? "").includes(q),
       );
     }
 
@@ -210,7 +197,9 @@ export function AssignmentsView() {
       const dir = orderDirection === "asc" ? 1 : -1;
       list.sort((a, b) => {
         if (orderBy === "progress") {
-          return (a.progress.progressPercent - b.progress.progressPercent) * dir;
+          return (
+            (a.progress.progressPercent - b.progress.progressPercent) * dir
+          );
         }
         if (orderBy === "assignedCount") {
           return (a.progress.total - b.progress.total) * dir;
@@ -230,21 +219,20 @@ export function AssignmentsView() {
   const safePage = Math.min(page, totalPages);
   const pageItems = processedBatches.slice(
     (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+    safePage * PAGE_SIZE,
   );
 
   const hasActiveFilters = Boolean(
-    search || filterModule || filterStatus || filterAssigneeId || orderBy
+    search || filterModule || filterStatus || filterAssigneeId || orderBy,
   );
 
   const handleCreate = () => {
-    const qty = parseInt(quantity, 10);
-    if (!assigneeId || !qty || qty < 1) return;
+    if (!assigneeId || quantityError) return;
     createBatch.mutate(
       {
         ...previewPayload,
         assigneeId,
-        quantity: qty,
+        quantity: quantityNumber,
         title: title.trim() || undefined,
         notes: notes.trim() || undefined,
       },
@@ -254,8 +242,13 @@ export function AssignmentsView() {
           setTitle("");
           setNotes("");
           setLetter("");
+          setAssigneeId("");
+          setModule("ENTRY");
+          setVocabularyScope("ALL");
+          setApprovalStatus("PENDING_APPROVAL");
+          setQuantity("500");
         },
-      }
+      },
     );
   };
 
@@ -272,7 +265,7 @@ export function AssignmentsView() {
           setReassignTarget(null);
           setNewAssigneeId("");
         },
-      }
+      },
     );
   };
 
@@ -280,7 +273,7 @@ export function AssignmentsView() {
     if (!revokeTarget) return;
     revokeBatch.mutate(
       { batchId: revokeTarget.id, onlyUnapproved: true },
-      { onSuccess: () => setRevokeTarget(null) }
+      { onSuccess: () => setRevokeTarget(null) },
     );
   };
 
@@ -405,7 +398,7 @@ export function AssignmentsView() {
               onClick: (b) => setRevokeTarget(b),
               icon: "Trash2",
               variant: "destructive",
-            }
+            },
           );
         }
 
@@ -466,16 +459,10 @@ export function AssignmentsView() {
           setParams({ orderBy: ob, orderDirection: od })
         }
         extraControls={
-          <PaginatedSelect
-            options={[
-              { label: "Todos os responsáveis", value: "" },
-              ...usersOptions,
-            ]}
+          <AssigneeSelect
             value={filterAssigneeId}
             onChange={(val) => setParams({ assigneeId: val || null })}
-            isLoading={isLoadingUsers}
-            pagination={{ page: usersPage, totalPages: usersTotalPages || 1 }}
-            onPageChange={setUsersPage}
+            allLabel="Todos os responsáveis"
             placeholder="Responsável..."
             className="w-full sm:w-[180px]"
           />
@@ -509,177 +496,140 @@ export function AssignmentsView() {
           />
         </div>
       ) : (
-        <EmptyState
-          title="Nenhum Lote Encontrado"
-          description="Atribua um novo lote de registos a um supervisor ou operador"
+        <ListEmptyState
           icon="Layers"
+          title="Ainda não há lotes atribuídos"
+          description="Atribua um lote de registos a um supervisor ou operador para começar a revisão."
+          filtered={Boolean(
+            search || filterModule || filterStatus || filterAssigneeId,
+          )}
+          onClearFilters={() => clearParams()}
+          action={
+            <Button onClick={() => setCreateOpen(true)}>Atribuir Lote</Button>
+          }
         />
       )}
 
       {/* Dialog: Criar Novo Lote */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[95vh] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Atribuir Novo Lote de Dados</DialogTitle>
             <DialogDescription>
-              Os registos seleccionados ficam exclusivos para o utilizador escolhido até conclusão ou revogação.
+              Os registos seleccionados ficam exclusivos para o utilizador
+              escolhido até conclusão ou revogação.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                Utilizador Responsável *
-              </label>
-              <Select value={assigneeId} onValueChange={setAssigneeId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Seleccione um utilizador..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {users.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name} (
-                      {(u.role && ROLE_LABELS[u.role]) ||
-                        u.role ||
-                        "Utilizador"}
-                      )
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <AssigneeSelect
+              label="Utilizador Responsável *"
+              value={assigneeId}
+              onChange={setAssigneeId}
+              className="w-full"
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Módulo *
-                </label>
-                <Select
-                  value={module}
-                  onValueChange={(v) => setModule(v as AssignmentModule)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MODULE_OPTIONS.map((m) => (
-                      <SelectItem key={m.value} value={m.value}>
-                        {m.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
+              <SelectField
+                label="Módulo *"
+                value={module}
+                options={MODULE_OPTIONS}
+                onValueChange={(v) => setModule(v as AssignmentModule)}
+              />
               {selectedModuleMeta.hasVonalp && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Subconjunto Vocabular
-                  </label>
-                  <Select
-                    value={vocabularyScope}
-                    onValueChange={(v) =>
-                      setVocabularyScope(v as AssignmentVocabularyScope)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SCOPE_OPTIONS.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>
-                          {s.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <SelectField
+                  label="Subconjunto Vocabular"
+                  value={vocabularyScope}
+                  options={SCOPE_OPTIONS}
+                  onValueChange={(v) =>
+                    setVocabularyScope(v as AssignmentVocabularyScope)
+                  }
+                />
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Estado dos Registos
-                </label>
-                <Select value={approvalStatus} onValueChange={setApprovalStatus}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {RECORD_STATUS_OPTIONS.map((s) => (
-                      <SelectItem key={s.value} value={s.value}>
-                        {s.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Letra Inicial (opcional)
-                </label>
-                <Input
-                  value={letter}
-                  onChange={(e) =>
-                    setLetter(e.target.value.slice(0, 1).toUpperCase())
-                  }
-                  placeholder="Ex: A, B, C..."
-                  maxLength={1}
-                />
-              </div>
+              <SelectField
+                label="Estado dos Registos"
+                value={approvalStatus}
+                options={RECORD_STATUS_OPTIONS}
+                onValueChange={setApprovalStatus}
+              />
+              <Input
+                label="Letra Inicial (opcional)"
+                value={letter}
+                onChange={(e) =>
+                  setLetter(e.target.value.slice(0, 1).toUpperCase())
+                }
+                placeholder="Ex: A, B, C..."
+                maxLength={1}
+              />
             </div>
 
-            <div className="rounded-xs border bg-muted/40 px-3.5 py-2.5 flex items-center justify-between text-sm">
+            <div
+              aria-live="polite"
+              className="rounded-xs border bg-muted/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm"
+            >
               <span className="text-muted-foreground">
                 Disponíveis sem atribuição:
               </span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {isPreviewLoading
-                  ? "A calcular..."
-                  : `${(preview?.availableCount ?? 0).toLocaleString("pt-PT")} registos`}
-              </span>
+              {isPreviewLoading ? (
+                <span>A calcular...</span>
+              ) : isPreviewError || available === undefined ? (
+                <span className="flex items-center gap-2 text-destructive">
+                  Não foi possível calcular.
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void refetchPreview()}
+                  >
+                    Tentar novamente
+                  </Button>
+                </span>
+              ) : (
+                <span className="font-semibold tabular-nums text-foreground">
+                  {available.toLocaleString("pt-PT")} registos
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Quantidade a Atribuir *
-                </label>
+              <div>
                 <Input
+                  label="Quantidade a Atribuir *"
                   type="number"
                   min={1}
-                  max={50000}
+                  max={MAX_QUANTITY}
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                   placeholder="Ex: 5000"
+                  error={quantityError}
                 />
+                {!quantityError &&
+                  !!available &&
+                  quantityNumber > available && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Serão atribuídos os {available.toLocaleString("pt-PT")}{" "}
+                      registos disponíveis.
+                    </p>
+                  )}
               </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-foreground">
-                  Título do Lote (opcional)
-                </label>
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ex: Revisão Letra A — Q1"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                Instruções / Notas (opcional)
-              </label>
-              <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={2}
-                placeholder="Notas para o responsável deste lote..."
+              <Input
+                label="Título do Lote (opcional)"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Ex: Revisão Letra A, 1.º trimestre"
               />
             </div>
+
+            <Textarea
+              label="Instruções / Notas (opcional)"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              placeholder="Notas para o responsável deste lote..."
+            />
           </div>
 
           <DialogFooter>
@@ -695,9 +645,8 @@ export function AssignmentsView() {
               disabled={
                 createBatch.isPending ||
                 !assigneeId ||
-                !quantity ||
-                parseInt(quantity, 10) < 1 ||
-                (preview?.availableCount ?? 0) === 0
+                Boolean(quantityError) ||
+                !available
               }
             >
               {createBatch.isPending ? "A atribuir..." : "Confirmar Atribuição"}
@@ -715,32 +664,19 @@ export function AssignmentsView() {
           <DialogHeader>
             <DialogTitle>Reatribuir Lote</DialogTitle>
             <DialogDescription>
-              Os registos ainda não aprovados de &ldquo;{reassignTarget?.title}&rdquo; serão transferidos para o novo responsável.
+              Os registos ainda não aprovados de &ldquo;{reassignTarget?.title}
+              &rdquo; serão transferidos para o novo responsável.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-2 space-y-2">
-            <label className="text-xs font-medium text-foreground">
-              Novo Responsável
-            </label>
-            <Select value={newAssigneeId} onValueChange={setNewAssigneeId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Seleccione o novo utilizador..." />
-              </SelectTrigger>
-              <SelectContent>
-                {users
-                  .filter((u) => u.id !== reassignTarget?.assigneeId)
-                  .map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name} (
-                      {(u.role && ROLE_LABELS[u.role]) ||
-                        u.role ||
-                        "Utilizador"}
-                      )
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
+          <div className="py-2">
+            <AssigneeSelect
+              label="Novo Responsável *"
+              value={newAssigneeId}
+              onChange={setNewAssigneeId}
+              excludeId={reassignTarget?.assigneeId}
+              className="w-full"
+            />
           </div>
 
           <DialogFooter>
@@ -770,7 +706,9 @@ export function AssignmentsView() {
           <AlertDialogHeader>
             <AlertDialogTitle>Revogar lote de atribuição?</AlertDialogTitle>
             <AlertDialogDescription>
-              Os registos ainda não aprovados do lote &ldquo;{revokeTarget?.title}&rdquo; voltarão a ficar disponíveis no acervo para nova distribuição.
+              Os registos ainda não aprovados do lote &ldquo;
+              {revokeTarget?.title}&rdquo; voltarão a ficar disponíveis no
+              acervo para nova distribuição.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

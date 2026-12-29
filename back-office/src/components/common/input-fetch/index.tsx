@@ -34,7 +34,7 @@ export const InputFetch = forwardRef<HTMLInputElement, InputFetchProps>(({
   endpoint,
   displayFields = ["name"],
   onValueChange,
-  placeholder = "Digite para buscar...",
+  placeholder = "Escreva para pesquisar...",
   debounceMs = 300,
   minChars = 2,
   value: propValue, // Rename to avoid conflict

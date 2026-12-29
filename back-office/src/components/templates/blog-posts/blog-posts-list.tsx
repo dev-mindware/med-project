@@ -5,7 +5,8 @@ import {
   RequestError,
   GenericTable,
   ListPageSkeleton,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   ButtonOnlyAction,
   TitleList,
   Action,
@@ -22,7 +23,7 @@ import { useAuth } from "@/hooks";
 
 export function BlogPostsList() {
   const { user } = useAuth();
-  const { filters, page, setPage } = useBlogPostsFilters();
+  const { filters, clearAllFilters, page, setPage } = useBlogPostsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useBlogPostActions();
     
@@ -143,7 +144,7 @@ export function BlogPostsList() {
     <div className="mt-6 space-y-8">
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
         <TitleList 
-          title="Blog Posts" 
+          title="Publicações" 
           suTitle="Faça a gestão dos artigos e notícias do portal" 
         />
         {user?.role === "ADMIN" && <ButtonAddBlogPost />}
@@ -163,10 +164,12 @@ export function BlogPostsList() {
           emptyMessage="Nenhum registo encontrado"
         />
       ) : (
-        <EmptyState
-          description="Adicione novos registos"
-          title="Nenhum Registo Encontrado"
+        <ListEmptyState
           icon="FileText"
+          title="Ainda não há publicações"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={user?.role === "ADMIN" && <ButtonAddBlogPost />}
         />
       )}
 

@@ -99,7 +99,7 @@ export function EventDetailsPageContent() {
 
   const columns: Column<EventRegistrationResponse>[] = [
     { key: "name", header: "Nome" },
-    { key: "email", header: "E-mail" },
+    { key: "email", header: "Email" },
     { key: "organization", header: "Organização" },
     {
       key: "attended",

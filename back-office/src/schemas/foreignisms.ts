@@ -25,27 +25,6 @@ export const foreignismSchema = z.object({
 
 export type ForeignismFormData = z.infer<typeof foreignismSchema>;
 
-export const reviewForeignismSchema = z.object({
-  status: z.enum(
-    [
-      "DRAFT",
-      "PENDING_APPROVAL",
-      "APPROVED",
-      "REJECTED",
-      "NEEDS_CORRECTION",
-      "ARCHIVED",
-    ],
-    {
-      error: (issue) => {
-        if (issue.input === undefined) {
-          return "Seleccione um estado";
-        }
 
-        return "Estado inválido";
-      },
-    }
-  ),
-  reason: z.string().trim().optional(),
-});
 
-export type ReviewForeignismFormData = z.infer<typeof reviewForeignismSchema>;
+

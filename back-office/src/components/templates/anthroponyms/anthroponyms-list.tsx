@@ -5,7 +5,8 @@ import {
   RequestError,
   GenericTable,
   ListPageSkeleton,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   ButtonOnlyAction,
   TitleList,
   Action,
@@ -30,7 +31,7 @@ import { VonalpImporter } from "@/components/templates/vonalp-importer";
 import { VonalpBadges, VonalpModal } from "@/components/templates/vonalp";
 
 export function AnthroponymsList() {
-  const { filters, setFilters, page, setPage } = useAnthroponymsFilters();
+  const { filters, clearAllFilters, setFilters, page, setPage } = useAnthroponymsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useAnthroponymActions();
   const { markOrUnmark } = useVonalpActions("ANTHROPONYM");
@@ -85,7 +86,7 @@ export function AnthroponymsList() {
     { key: "name", header: "Nome" },
     { 
       key: "gender", 
-      header: "Gênero",
+      header: "Género",
       render: (_, item) => {
         const g = gender.find((g) => g.value === item.gender);
         return <span className="text-sm text-muted-foreground">{g?.label || item.gender || "—"}</span>
@@ -157,7 +158,7 @@ export function AnthroponymsList() {
         if (isAdmin || isSupervisor) {
           actions.push(
             {
-              label: "Revisão",
+              label: "Rever",
               onClick: handleReview,
               icon: "CircleCheckBig",
               variant: "default" as const,
@@ -251,10 +252,12 @@ export function AnthroponymsList() {
           />
         </div>
       ) : (
-        <EmptyState
-          description="Adicione novos registos"
-          title="Nenhum Registo Encontrado"
+        <ListEmptyState
           icon="User"
+          title="Ainda não há antropónimos"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={<ButtonAddAnthroponym />}
         />
       )}
 

@@ -13,6 +13,8 @@ export function useListFilters(
   filterKeys: readonly string[],
   defaultPageSize = 10
 ) {
+  // Chave estável: quem chama pode passar um array novo em cada render
+  const keysId = filterKeys.join("|");
   const parsers = useMemo(() => {
     const p: Record<string, typeof parseAsString | typeof parseAsInteger> = {
       search: parseAsString.withDefault(""),
@@ -20,10 +22,11 @@ export function useListFilters(
       sort: parseAsString.withDefault(""),
       order: parseAsString.withDefault("asc"),
     };
-    for (const k of filterKeys) p[k] = parseAsString.withDefault("");
+    for (const k of keysId ? keysId.split("|") : []) {
+      p[k] = parseAsString.withDefault("");
+    }
     return p;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterKeys.join("|")]);
+  }, [keysId]);
 
   const urlKeys = useMemo(
     () =>

@@ -1,3 +1,4 @@
+import { APPROVAL_STATUS_LABELS } from "@/constants/approval-status";
 import { AuditLogResponse } from "@/types";
 
 export const actionLabels: Record<string, string> = {
@@ -5,7 +6,7 @@ export const actionLabels: Record<string, string> = {
   UPDATE: "Actualização",
   DELETE: "Eliminação",
   LOGIN: "Login",
-  OTHER: "Outra ação",
+  OTHER: "Outra acção",
 };
 
 export const entityLabels: Record<string, string> = {
@@ -41,14 +42,7 @@ export const roleLabels: Record<string, string> = {
   OPERATOR: "Operador",
 };
 
-export const approvalStatusLabels: Record<string, string> = {
-  DRAFT: "Rascunho",
-  PENDING_APPROVAL: "Pendente de aprovação",
-  APPROVED: "Aprovado",
-  REJECTED: "Rejeitado",
-  NEEDS_CORRECTION: "Precisa de correção",
-  ARCHIVED: "Arquivado",
-};
+export const approvalStatusLabels: Record<string, string> = APPROVAL_STATUS_LABELS;
 
 export const fieldLabels: Record<string, string> = {
   entry: "Entrada",
@@ -95,7 +89,7 @@ export const fieldLabels: Record<string, string> = {
   surnameMeaning: "Significado do apelido",
   historicalFigure: "Figura histórica",
   historicalFigurePseudonym: "Pseudónimo da figura histórica",
-  historicalFigureDomain: "Domínio de atuação",
+  historicalFigureDomain: "Domínio de actuação",
   term: "Vocábulo estrangeiro",
   originalLanguage: "Idioma original",
   originCountry: "País de origem",
@@ -106,7 +100,7 @@ export const fieldLabels: Record<string, string> = {
   approvalStatus: "Estado editorial",
   rejectedAt: "Data de rejeição",
   rejectionReason: "Motivo de rejeição",
-  correctionNotes: "Notas de correção",
+  correctionNotes: "Notas de correcção",
   submittedAt: "Data de submissão",
   approvedAt: "Data de aprovação",
 };
@@ -180,7 +174,7 @@ export function buildAuditDescription(log: AuditLogResponse) {
 
   if (log.status === "FAILED") {
     const reason = log.failureReason ? ` Motivo: ${formatFailureReason(log.failureReason)}.` : "";
-    return `${actor} tentou executar ${translateAction(log.action).toLocaleLowerCase("pt-PT")} em ${entity}${recordText}, mas a ação não foi concluída.${reason}`;
+    return `${actor} tentou executar ${translateAction(log.action).toLocaleLowerCase("pt-PT")} em ${entity}${recordText}, mas a acção não foi concluída.${reason}`;
   }
 
   if (isReviewLog(log)) {

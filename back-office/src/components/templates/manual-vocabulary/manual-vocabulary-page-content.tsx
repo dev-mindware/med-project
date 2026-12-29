@@ -966,7 +966,7 @@ export function ManualVocabularyPageContent() {
       if (result.insertedCount > 0) {
         if (shouldApproveDirectly) {
           SucessMessage(
-            `${result.insertedCount} novos registos foram aprovados e gravados diretamente na base de dados!`,
+            `${result.insertedCount} novos registos foram aprovados e gravados directamente na base de dados!`,
           );
         } else if (isOperator) {
           SucessMessage(
@@ -1401,7 +1401,7 @@ export function ManualVocabularyPageContent() {
                     className="flex items-center gap-2"
                   >
                     <Icon name={isOperator ? "Send" : "Database"} className="h-4 w-4" />
-                    {isOperator ? "Submeter para Revisão" : "Salvar na Base de Dados"}
+                    {isOperator ? "Submeter para Revisão" : "Guardar na Base de Dados"}
                   </Button>
                   <Button
                     type="button"
@@ -1815,7 +1815,7 @@ export function ManualVocabularyPageContent() {
                   Cancelar
                 </Button>
                 <Button type="submit" variant="default" size="sm">
-                  Gravar Alterações
+                  Guardar Alterações
                 </Button>
               </DialogFooter>
             </form>
@@ -1829,7 +1829,7 @@ export function ManualVocabularyPageContent() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Icon name={isOperator ? "Send" : "Database"} className="h-5 w-5 text-primary" />
-              {isOperator ? "Submeter para revisão" : "Salvar na base de dados"}
+              {isOperator ? "Submeter para revisão" : "Guardar na base de dados"}
             </DialogTitle>
             <DialogDescription>
               {isOperator
@@ -1895,8 +1895,8 @@ export function ManualVocabularyPageContent() {
               {isOperator
                 ? "Submeter para Revisão"
                 : directApproval
-                  ? "Aprovar & Salvar Tudo"
-                  : "Confirmar & Salvar como Rascunhos"}
+                  ? "Aprovar & Guardar Tudo"
+                  : "Confirmar & Guardar como Rascunhos"}
             </Button>
           </DialogFooter>
         </DialogContent>

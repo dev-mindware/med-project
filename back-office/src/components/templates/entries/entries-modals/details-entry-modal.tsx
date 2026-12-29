@@ -94,8 +94,8 @@ export function DetailsEntryModal() {
               <span className="font-semibold block text-emerald-800 dark:text-emerald-300">
                 Termo de Manual Escolar (Ensino Primário / MED)
               </span>
-              Este vocábulo consta diretamente no acervo pedagógico homologado para os manuais escolares do Ensino Primário em Angola.
-            </div>
+              Este vocábulo consta directamente no acervo pedagógico homologado para os manuais escolares do Ensino Primário em Angola.
+                          </div>
           </div>
         )}
 

@@ -37,31 +37,25 @@ export function useAuth() {
     }
 
     setIsFetchingProfile(true);
-    let mounted = true;
-    
+
+    // O resultado vai para a store global, por isso não depende deste componente:
+    // cancelar na limpeza do efeito descartava sempre o perfil recebido.
     authService.getProfile()
       .then((profile) => {
-        if (mounted) {
-          setUser(profile);
-          if (typeof window !== "undefined") {
-            localStorage.setItem("medproject.user", JSON.stringify(profile));
-          }
-        }
+        // Terminou a sessão enquanto o pedido estava em curso
+        if (!useAuthStore.getState().isFetchingProfile) return;
+        setUser(profile);
+        localStorage.setItem("medproject.user", JSON.stringify(profile));
       })
       .catch(() => {
-        if (mounted) {
-          if (typeof window !== "undefined") {
-            localStorage.removeItem("medproject.user");
-          }
-          setUser(null);
-          setIsLoading(false);
+        if (useAuthStore.getState().user) {
+          // Falha de rede: mantém o perfil guardado. A sessão expirada (401) é tratada em services/api
           setIsFetchingProfile(false);
+        } else {
+          // Sem perfil, o RoleGuard leva ao login. isFetchingProfile fica activo para não repetir o pedido
+          setIsLoading(false);
         }
       });
-
-    return () => {
-      mounted = false;
-    };
   }, [setUser, setIsLoading, setIsFetchingProfile, user, isFetchingProfile, isLoading]);
 
   return { 

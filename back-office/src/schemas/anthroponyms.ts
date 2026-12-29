@@ -20,17 +20,6 @@ export const anthroponymSchema = z.object({
 
 export type AnthroponymFormData = z.infer<typeof anthroponymSchema>;
 
-export const reviewAnthroponymSchema = z.object({
-  status: z.enum(["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED", "NEEDS_CORRECTION", "ARCHIVED"], {
-    error: (issue) => {
-      if (issue.input === undefined) {
-        return "Seleccione um estado";
-      }
 
-      return "Estado inválido";
-    },
-  }),
-  reason: z.string().trim().optional(),
-});
 
-export type ReviewAnthroponymFormData = z.infer<typeof reviewAnthroponymSchema>;
+

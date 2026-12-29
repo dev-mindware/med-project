@@ -33,28 +33,6 @@ export const entrySchema = z.object({
 
 export type EntryFormData = z.infer<typeof entrySchema>;
 
-export const reviewEntrySchema = z.object({
-  status: z.enum(
-    [
-      "DRAFT",
-      "PENDING_APPROVAL",
-      "APPROVED",
-      "REJECTED",
-      "NEEDS_CORRECTION",
-      "ARCHIVED",
-    ],
-    {
-      error: (issue) => {
-        if (issue.input === undefined) {
-          return "Seleccione um estado";
-        }
 
-        return "Estado inválido";
-      },
-    }
-  ),
 
-  reason: z.string().trim().optional(),
-});
 
-export type ReviewEntryFormData = z.infer<typeof reviewEntrySchema>;

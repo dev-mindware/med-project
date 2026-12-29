@@ -2,19 +2,13 @@
 
 import { useState } from "react";
 import { ListFilterBar, PaginatedSelect } from "@/components/shared";
+import { APPROVAL_STATUS_OPTIONS } from "@/constants/approval-status"
 import { Input } from "@/components";
 import { useAuth, useNeologismsFilters } from "@/hooks";
 import { usePagination } from "@/hooks/common";
 import { UserResponse } from "@/types";
 
-const APPROVAL_STATUS_OPTIONS = [
-  { label: "Rascunho", value: "DRAFT" },
-  { label: "Pendente", value: "PENDING_APPROVAL" },
-  { label: "Aprovado", value: "APPROVED" },
-  { label: "Rejeitado", value: "REJECTED" },
-  { label: "Correcção Necessária", value: "NEEDS_CORRECTION" },
-  { label: "Arquivado", value: "ARCHIVED" },
-];
+
 
 const TYPE_OPTIONS = [
   { label: "VONALP", value: "vocabulary" },

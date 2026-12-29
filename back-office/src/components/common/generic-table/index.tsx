@@ -228,6 +228,7 @@ export function GenericTable<T extends { id: string }>({
                 <span>Ir para:</span>
                 <input
                   type="number"
+                  aria-label="Ir para a página"
                   min={1}
                   max={totalPages}
                   defaultValue={page}

@@ -1,5 +1,6 @@
 import { ItemStatus } from "@/types";
 import { Badge } from "@/components/ui/badge";
+import { APPROVAL_STATUS_LABELS } from "@/constants/approval-status";
 import { cn } from "@/lib/utils";
 
 interface StatusBadgeProps {
@@ -14,18 +15,13 @@ export const statusMap: Record<string, string> = {
   INACTIVE: "Inactivo",
   INACTIVO: "Inactivo",
   OUT_OF_STOCK: "Sem stock",
-  DRAFT: "Rascunho",
+  ...APPROVAL_STATUS_LABELS,
   RASCUNHO: "Rascunho",
-  PENDING_APPROVAL: "Pendente",
   PENDING: "Pendente",
   PENDENTE: "Pendente",
-  APPROVED: "Aprovado",
   APROVADO: "Aprovado",
-  REJECTED: "Rejeitado",
   REJEITADO: "Rejeitado",
-  NEEDS_CORRECTION: "Por Corrigir",
   POR_CORRIGIR: "Por Corrigir",
-  ARCHIVED: "Arquivado",
   ARQUIVADO: "Arquivado",
   PUBLISHED: "Publicado",
   PUBLICADO: "Publicado",

@@ -9,7 +9,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, LoginFormData } from "@/schemas/auth";
 import { loginAction } from "@/actions/auth";
-import { ErrorMessage } from "@/utils/messages";
+import { useAuthStore } from "@/stores/auth-store";
+import { ErrorMessage } from "@/utils/messages"
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/common/icon";
 
@@ -35,6 +36,7 @@ export function LoginForm({
       if (result.success) {
         if (typeof window !== "undefined") {
           localStorage.setItem("medproject.user", JSON.stringify(result.user));
+                    useAuthStore.getState().setUser(result.user);
         }
         router.push("/dashboard");
       } else {

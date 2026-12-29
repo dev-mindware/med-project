@@ -5,7 +5,8 @@ import {
   RequestError,
   GenericTable,
   ListPageSkeleton,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   ButtonOnlyAction,
   TitleList,
   Action,
@@ -30,7 +31,7 @@ import { VonalpImporter } from "@/components/templates/vonalp-importer";
 import { VonalpBadges, VonalpModal } from "@/components/templates/vonalp";
 
 export function ForeignismsList() {
-  const { filters, setFilters, page, setPage } = useForeignismsFilters();
+  const { filters, clearAllFilters, setFilters, page, setPage } = useForeignismsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useForeignismActions();
   const { markOrUnmark } = useVonalpActions("FOREIGNISM");
@@ -158,7 +159,7 @@ export function ForeignismsList() {
         if (user?.role === "ADMIN" || user?.role === "SUPERVISOR") {
           actions.push(
             {
-              label: "Revisão",
+              label: "Rever",
               onClick: handleReview,
               icon: "CircleCheckBig",
               variant: "default" as const,
@@ -252,10 +253,12 @@ export function ForeignismsList() {
           />
         </div>
       ) : (
-        <EmptyState
-          description="Adicione novos registos"
-          title="Nenhum Registo Encontrado"
+        <ListEmptyState
           icon="Globe"
+          title="Ainda não há estrangeirismos"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={<ButtonAddForeignism />}
         />
       )}
 

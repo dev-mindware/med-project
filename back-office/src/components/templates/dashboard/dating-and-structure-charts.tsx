@@ -34,7 +34,7 @@ export function DatingAndStructureCharts() {
   const totalDated = useMemo(() => {
     if (typeof data?.datedEntriesCount === "number") return data.datedEntriesCount;
     return datingTimeline.reduce((acc, item) => acc + item.count, 0);
-  }, [data?.datedEntriesCount, datingTimeline]);
+  }, [data, datingTimeline]);
 
   const areaConfig: ChartConfig = {
     count: {

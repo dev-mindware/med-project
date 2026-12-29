@@ -1,32 +1,19 @@
 "use client";
-import { GlobalModal, Button, ButtonSubmit } from "@/components";
-import { ReviewAnthroponymFormContent } from "./review-anthroponym-form-content";
-import { currentAnthroponymStore, useModal } from "@/stores";
+
+import { ReviewRecordModal } from "@/components/shared/supervision";
+import { useReviewAnthroponym } from "@/hooks";
+import { currentAnthroponymStore } from "@/stores";
 
 export function ReviewAnthroponymModal() {
   const { currentAnthroponym } = currentAnthroponymStore();
-  const { closeModal } = useModal();
-
-  if (!currentAnthroponym) return null;
+  const { mutateAsync } = useReviewAnthroponym();
 
   return (
-    <GlobalModal
-      id="REVIEW_MODAL"
-      title={`Revisão: ${currentAnthroponym.name}`}
-      description="Actualize o estado de aprovação e adicione observações sobre este antropónimo."
-      className="!w-max"
-      footer={
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={() => closeModal("REVIEW_MODAL")}>
-            Cancelar
-          </Button>
-          <ButtonSubmit form="review-anthroponym-form">
-            Guardar Revisão
-          </ButtonSubmit>
-        </div>
-      }
-    >
-      <ReviewAnthroponymFormContent anthroponym={currentAnthroponym} />
-    </GlobalModal>
+    <ReviewRecordModal
+      modalId="REVIEW_MODAL"
+      record={currentAnthroponym}
+      name={currentAnthroponym?.name}
+      onReview={mutateAsync}
+    />
   );
 }

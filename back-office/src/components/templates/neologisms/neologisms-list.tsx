@@ -4,7 +4,8 @@ import {
   Action,
   ButtonOnlyAction,
   Column,
-  EmptyState,
+  ListEmptyState,
+    hasListFilters,
   GenericTable,
   ListPageSkeleton,
   RequestError,
@@ -31,7 +32,7 @@ import { NeologismModal } from "./neologisms-modals/neologism-modal";
 import { ReviewNeologismModal } from "./neologisms-modals/review-neologism-modal";
 
 export function NeologismsList() {
-  const { filters, setFilters, page, setPage } = useNeologismsFilters();
+  const { filters, clearAllFilters, setFilters, page, setPage } = useNeologismsFilters();
   const [debounceSearch] = useDebounce(filters.search, 200);
   const { handleEdit, handleDetails, handleDelete, handleReview } = useNeologismActions();
   const { user } = useAuth();
@@ -131,7 +132,7 @@ export function NeologismsList() {
         }
 
         if (isAdmin || isSupervisor) {
-          actions.push({ label: "Revisão", onClick: handleReview, icon: "CircleCheckBig", variant: "default" as const });
+          actions.push({ label: "Rever", onClick: handleReview, icon: "CircleCheckBig", variant: "default" as const });
         }
 
         if (isAdmin || (isOperator && isOwner && isDraft)) {
@@ -187,10 +188,12 @@ export function NeologismsList() {
           />
         </div>
       ) : (
-        <EmptyState
-          description="Adicione novos neologismos"
-          title="Nenhum registo encontrado"
+        <ListEmptyState
           icon="BookA"
+          title="Ainda não há neologismos"
+          filtered={hasListFilters(filters)}
+          onClearFilters={clearAllFilters}
+          action={<ButtonAddNeologism />}
         />
       )}
 

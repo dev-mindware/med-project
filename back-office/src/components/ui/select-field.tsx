@@ -5,6 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface Option {
@@ -33,6 +34,7 @@ export function SelectField({
   disabled = false,
   error,
 }: SelectFieldProps) {
+  const id = useId();
   // Radix Select doesn't accept empty string as value — pass undefined to show placeholder
   const safeValue = value === "" || value === undefined ? "__EMPTY__" : String(value);
 
@@ -42,14 +44,16 @@ export function SelectField({
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <label className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <Select
         value={safeValue}
         onValueChange={handleValueChange}
         disabled={disabled}
       >
         <SelectTrigger
+          id={id}
           aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
           className={cn(disabled && "opacity-50 cursor-not-allowed")}
         >
           <SelectValue placeholder={placeholder} />
@@ -66,7 +70,7 @@ export function SelectField({
         </SelectContent>
       </Select>
       {error && (
-        <p className="text-xs text-destructive mt-0.5">{error}</p>
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive mt-0.5">{error}</p>
       )}
     </div>
   );

@@ -22,9 +22,9 @@ export function DeleteNeologismModal() {
   return (
     <GlobalModal
       title="Eliminar Neologismo"
-      description="Tem a certeza de que pretende eliminar? Esta acção não pode ser desfeita."
+      description={`O neologismo «${currentNeologism?.entry ?? ""}» será eliminado. Esta acção não pode ser desfeita.`}
       id="NEOLOGISM_DELETE_MODAL"
-      className="!w-max"
+      className="sm:max-w-md"
     >
       <div className="flex justify-end gap-3 mt-4">
         <Button variant="outline" onClick={() => closeModal("NEOLOGISM_DELETE_MODAL")} disabled={isPending}>

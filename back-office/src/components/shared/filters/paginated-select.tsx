@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   Select,
   SelectContent,
@@ -44,12 +45,13 @@ export function PaginatedSelect({
   isLoading,
   pagination,
   onPageChange,
-  placeholder = "Selecionar...",
+  placeholder = "Seleccionar...",
   className,
   label,
   error,
   disabled,
 }: PaginatedSelectProps) {
+  const id = useId();
   const handlePrevious = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -76,9 +78,13 @@ export function PaginatedSelect({
 
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <Label className="text-sm font-medium">{label}</Label>}
+      {label && <Label htmlFor={id} className="text-sm font-medium">{label}</Label>}
       <Select value={internalValue} onValueChange={handleValueChange} disabled={disabled}>
-        <SelectTrigger className={cn("w-[200px]", className)}>
+        <SelectTrigger
+          id={id}
+          aria-label={label ? undefined : placeholder}
+          className={cn("w-[200px]", className)}
+        >
           {isLoading && !value ? (
             <Skeleton className="h-4 w-24" />
           ) : selectedLabel ? (
@@ -117,6 +123,7 @@ export function PaginatedSelect({
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label="Página anterior"
                   onClick={handlePrevious}
                   disabled={pagination.page <= 1 || isLoading}
                   className="h-8 w-8 p-0"
@@ -129,6 +136,7 @@ export function PaginatedSelect({
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label="Página seguinte"
                   onClick={handleNext}
                   disabled={
                     pagination.page >= pagination.totalPages || isLoading
