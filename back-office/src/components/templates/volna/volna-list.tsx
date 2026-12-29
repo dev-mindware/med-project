@@ -126,7 +126,7 @@ export function VolnaList() {
           actions.push({ label: "Rever", onClick: handleReview, icon: "CircleCheckBig", variant: "default" as const });
         }
 
-        if (isAdmin || isSupervisor || (isOperator && isOwner && isDraft)) {
+        if (isAdmin || (isOperator && isOwner && isDraft)) {
           actions.push({ label: "Eliminar", onClick: handleDelete, icon: "Trash2", variant: "destructive" as const });
         }
 
