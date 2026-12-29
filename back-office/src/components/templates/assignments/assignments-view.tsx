@@ -1,20 +1,24 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { TitleList } from "@/components/common";
+import { useRouter } from "next/navigation";
+import {
+  Action,
+  ButtonOnlyAction,
+  Column,
+  EmptyState,
+  GenericTable,
+  ListPageSkeleton,
+  RequestError,
+  TitleList,
+} from "@/components";
+import { ItemRoleBadge } from "@/components/common/badges";
+import { ListFilterBar, PaginatedSelect } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -42,35 +46,37 @@ import {
 } from "@/components/ui/select";
 import {
   useAssignments,
-  useAssignmentsSummary,
   useAssignmentMutations,
   usePreviewAssignment,
 } from "@/hooks/use-assignments";
-import { usePagination } from "@/hooks/common";
+import { usePagination, useURLSearchParams } from "@/hooks/common";
+import { formatDateTime } from "@/utils";
+import { normalize } from "@/utils/normalize-string";
 import type { UserResponse } from "@/types";
 import type {
   AssignmentModule,
   AssignmentVocabularyScope,
   ReviewAssignmentBatch,
 } from "@/types/assignments";
-import {
-  ArrowRight,
-  Layers,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Users,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 
-const MODULE_OPTIONS: { value: AssignmentModule; label: string; hasVonalp: boolean }[] = [
+const MODULE_OPTIONS: {
+  value: AssignmentModule;
+  label: string;
+  hasVonalp: boolean;
+}[] = [
   { value: "ENTRY", label: "Entradas", hasVonalp: true },
   { value: "TOPONYM", label: "Topónimos", hasVonalp: true },
   { value: "ANTHROPONYM", label: "Antropónimos", hasVonalp: true },
   { value: "FOREIGNISM", label: "Estrangeirismos", hasVonalp: true },
   { value: "NEOLOGISM", label: "Neologismos", hasVonalp: true },
-  { value: "VOLNA", label: "VOLNA (Línguas Nacionais)", hasVonalp: false },
+  { value: "VOLNA", label: "VOLNA", hasVonalp: false },
+];
+
+const BATCH_STATUS_OPTIONS = [
+  { label: "Activo", value: "ACTIVE" },
+  { label: "Concluído", value: "COMPLETED" },
+  { label: "Revogado", value: "REVOKED" },
 ];
 
 const SCOPE_OPTIONS: { value: AssignmentVocabularyScope; label: string }[] = [
@@ -79,11 +85,17 @@ const SCOPE_OPTIONS: { value: AssignmentVocabularyScope; label: string }[] = [
   { value: "VONALP_EP", label: "Apenas VONALP-EP" },
 ];
 
-const STATUS_OPTIONS = [
+const RECORD_STATUS_OPTIONS = [
   { value: "PENDING_APPROVAL", label: "Pendentes de aprovação" },
   { value: "DRAFT", label: "Rascunhos" },
   { value: "NEEDS_CORRECTION", label: "Por corrigir" },
   { value: "ALL", label: "Qualquer estado" },
+];
+
+const SORT_OPTIONS = [
+  { label: "Data de criação", value: "createdAt" },
+  { label: "Progresso (%)", value: "progress" },
+  { label: "Total de registos", value: "assignedCount" },
 ];
 
 const ROLE_LABELS: Record<string, string> = {
@@ -92,18 +104,48 @@ const ROLE_LABELS: Record<string, string> = {
   OPERATOR: "Operador",
 };
 
+const PAGE_SIZE = 20;
+
 export function AssignmentsView() {
-  const { data: batches = [], isLoading } = useAssignments();
-  const { data: summary } = useAssignmentsSummary();
+  const router = useRouter();
+  const { getParam, setParams, clearParams, page, setPage } =
+    useURLSearchParams("assignments");
+
+  const search = getParam("search");
+  const filterModule = getParam("module");
+  const filterStatus = getParam("status");
+  const filterAssigneeId = getParam("assigneeId");
+  const orderBy = getParam("orderBy");
+  const orderDirection = getParam("orderDirection") as "asc" | "desc" | null;
+
+  const {
+    data: rawBatches = [],
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useAssignments({
+    module: filterModule || undefined,
+    status: filterStatus || undefined,
+    assigneeId: filterAssigneeId || undefined,
+  });
+
   const { createBatch, reassignBatch, revokeBatch } = useAssignmentMutations();
 
-  const { data: users = [] } = usePagination<UserResponse>({
+  const [usersPage, setUsersPage] = useState(1);
+  const {
+    data: users = [],
+    totalPages: usersTotalPages,
+    isLoading: isLoadingUsers,
+  } = usePagination<UserResponse>({
     endpoint: "/users",
     queryKey: ["users-lookup-all"],
-    queryParams: { page: 1, limit: 100, isActive: "true" },
+    queryParams: { page: usersPage, limit: 50, isActive: "true" },
     staleTime: 5 * 60 * 1000,
     prefetchNextPage: false,
   });
+
+  const usersOptions = users.map((u) => ({ label: u.name, value: u.id }));
 
   // Create modal state
   const [createOpen, setCreateOpen] = useState(false);
@@ -117,12 +159,10 @@ export function AssignmentsView() {
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
 
-  // Reassign modal state
+  // Reassign / Revoke modal state
   const [reassignTarget, setReassignTarget] =
     useState<ReviewAssignmentBatch | null>(null);
   const [newAssigneeId, setNewAssigneeId] = useState("");
-
-  // Revoke modal state
   const [revokeTarget, setRevokeTarget] =
     useState<ReviewAssignmentBatch | null>(null);
 
@@ -138,12 +178,63 @@ export function AssignmentsView() {
       approvalStatus: approvalStatus === "ALL" ? undefined : approvalStatus,
       letter: letter.trim() || undefined,
     }),
-    [module, selectedModuleMeta.hasVonalp, vocabularyScope, approvalStatus, letter]
+    [
+      module,
+      selectedModuleMeta.hasVonalp,
+      vocabularyScope,
+      approvalStatus,
+      letter,
+    ]
   );
 
   const { data: preview, isFetching: isPreviewLoading } = usePreviewAssignment(
     previewPayload,
     createOpen
+  );
+
+  // Client-side search + sort + pagination sobre os lotes devolvidos
+  const processedBatches = useMemo(() => {
+    let list = [...rawBatches];
+    const q = normalize((search ?? "").trim());
+    if (q) {
+      list = list.filter(
+        (b) =>
+          normalize(b.title).includes(q) ||
+          normalize(b.assignee.name).includes(q) ||
+          normalize(b.moduleLabel).includes(q) ||
+          normalize(b.notes ?? "").includes(q)
+      );
+    }
+
+    if (orderBy) {
+      const dir = orderDirection === "asc" ? 1 : -1;
+      list.sort((a, b) => {
+        if (orderBy === "progress") {
+          return (a.progress.progressPercent - b.progress.progressPercent) * dir;
+        }
+        if (orderBy === "assignedCount") {
+          return (a.progress.total - b.progress.total) * dir;
+        }
+        return (
+          (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) *
+          dir
+        );
+      });
+    }
+
+    return list;
+  }, [rawBatches, search, orderBy, orderDirection]);
+
+  const total = processedBatches.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = processedBatches.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
+  const hasActiveFilters = Boolean(
+    search || filterModule || filterStatus || filterAssigneeId || orderBy
   );
 
   const handleCreate = () => {
@@ -193,12 +284,148 @@ export function AssignmentsView() {
     );
   };
 
+  const columns: Column<ReviewAssignmentBatch>[] = [
+    {
+      key: "title",
+      header: "Lote",
+      render: (_, item) => (
+        <div className="flex flex-col gap-0.5">
+          <span className="font-semibold text-foreground text-sm">
+            {item.title}
+          </span>
+          {item.notes && (
+            <span className="text-xs text-muted-foreground line-clamp-1 max-w-xs">
+              {item.notes}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "assignee",
+      header: "Responsável",
+      render: (_, item) => (
+        <div className="flex flex-col gap-1 items-start">
+          <span className="text-sm font-medium text-foreground">
+            {item.assignee.name}
+          </span>
+          <ItemRoleBadge role={item.assignee.role} />
+        </div>
+      ),
+    },
+    {
+      key: "module",
+      header: "Módulo / Âmbito",
+      render: (_, item) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="outline">{item.moduleLabel}</Badge>
+          {item.vocabularyScope !== "ALL" && (
+            <Badge variant="secondary">
+              {item.vocabularyScope === "VONALP_EP" ? "VONALP-EP" : "VONALP"}
+            </Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "progress",
+      header: "Progresso",
+      render: (_, item) => (
+        <div className="min-w-[160px] space-y-1">
+          <div className="flex items-center justify-between text-xs tabular-nums">
+            <span className="text-muted-foreground">
+              {item.progress.reviewed.toLocaleString("pt-PT")} /{" "}
+              {item.progress.total.toLocaleString("pt-PT")}
+            </span>
+            <span className="font-semibold text-foreground">
+              {item.progress.progressPercent}%
+            </span>
+          </div>
+          <Progress value={item.progress.progressPercent} className="h-1.5" />
+        </div>
+      ),
+    },
+    {
+      key: "createdAt",
+      header: "Criado em",
+      render: (_, item) => (
+        <span className="text-sm text-foreground">
+          {formatDateTime(item.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Estado",
+      render: (_, item) => (
+        <Badge
+          variant={
+            item.status === "ACTIVE"
+              ? "success"
+              : item.status === "REVOKED"
+                ? "destructive"
+                : "secondary"
+          }
+        >
+          {item.status === "ACTIVE"
+            ? "Activo"
+            : item.status === "REVOKED"
+              ? "Revogado"
+              : "Concluído"}
+        </Badge>
+      ),
+    },
+    {
+      key: "action",
+      header: "Acção",
+      render: (_, item) => {
+        const actions: Action<ReviewAssignmentBatch>[] = [
+          {
+            label: "Ver registos do lote",
+            onClick: (b) =>
+              router.push(`${b.moduleRoute}?assignmentBatchId=${b.id}`),
+            icon: "Eye",
+            variant: "default",
+          },
+        ];
+
+        if (item.status === "ACTIVE") {
+          actions.push(
+            {
+              label: "Reatribuir responsável",
+              onClick: (b) => {
+                setReassignTarget(b);
+                setNewAssigneeId("");
+              },
+              icon: "RefreshCw",
+              variant: "default",
+            },
+            {
+              label: "Revogar lote",
+              onClick: (b) => setRevokeTarget(b),
+              icon: "Trash2",
+              variant: "destructive",
+            }
+          );
+        }
+
+        return <ButtonOnlyAction data={item} actions={actions} />;
+      },
+    },
+  ];
+
+  if (isError) {
+    return (
+      <RequestError refetch={refetch} message="Erro ao carregar os lotes" />
+    );
+  }
+
   return (
-    <div className="mt-6 space-y-6">
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+    <div className="mt-6 space-y-8">
+      <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
         <TitleList
           title="Atribuição de Lotes"
-          suTitle="Distribua lotes exclusivos de registos por utilizador e acompanhe o progresso da revisão."
+          suTitle="Distribua lotes exclusivos de registos por utilizador e acompanhe a revisão"
         />
         <Button onClick={() => setCreateOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" />
@@ -206,206 +433,88 @@ export function AssignmentsView() {
         </Button>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between">
-              <span>Lotes Activos</span>
-              <Layers className="h-4 w-4 text-primary" />
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {(summary?.activeBatchesCount ?? 0).toLocaleString("pt-PT")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Em execução pela equipa
-          </CardContent>
-        </Card>
+      <ListFilterBar
+        prefix="assignments"
+        search={search}
+        onSearchChange={(val) => setParams({ search: val })}
+        searchPlaceholder="Pesquisar lotes ou responsáveis..."
+        filters={[
+          {
+            key: "module",
+            label: "Módulo",
+            icon: "BookOpen",
+            options: MODULE_OPTIONS.map((m) => ({
+              label: m.label,
+              value: m.value,
+            })),
+            value: filterModule,
+            onChange: (val) => setParams({ module: val }),
+          },
+          {
+            key: "status",
+            label: "Estado",
+            icon: "Activity",
+            options: BATCH_STATUS_OPTIONS,
+            value: filterStatus,
+            onChange: (val) => setParams({ status: val }),
+          },
+        ]}
+        sorts={SORT_OPTIONS}
+        orderBy={orderBy}
+        orderDirection={orderDirection}
+        onSortChange={(ob, od) =>
+          setParams({ orderBy: ob, orderDirection: od })
+        }
+        extraControls={
+          <PaginatedSelect
+            options={[
+              { label: "Todos os responsáveis", value: "" },
+              ...usersOptions,
+            ]}
+            value={filterAssigneeId}
+            onChange={(val) => setParams({ assigneeId: val || null })}
+            isLoading={isLoadingUsers}
+            pagination={{ page: usersPage, totalPages: usersTotalPages || 1 }}
+            onPageChange={setUsersPage}
+            placeholder="Responsável..."
+            className="w-full sm:w-[180px]"
+          />
+        }
+        extraActiveCount={filterAssigneeId ? 1 : 0}
+        onApplyBatch={(patch) => setParams(patch)}
+        onClearAll={() => clearParams()}
+        hasActiveFilters={hasActiveFilters}
+      />
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between">
-              <span>Utilizadores com Lotes</span>
-              <Users className="h-4 w-4 text-primary" />
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {(summary?.activeAssigneesCount ?? 0).toLocaleString("pt-PT")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Supervisores e operadores activos
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between">
-              <span>Pendentes em Lotes</span>
-              <Clock className="h-4 w-4 text-amber-500" />
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {(summary?.totalPending ?? 0).toLocaleString("pt-PT")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            De {(summary?.totalAssigned ?? 0).toLocaleString("pt-PT")} atribuídos
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center justify-between">
-              <span>Progresso Global</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-            </CardDescription>
-            <CardTitle className="text-2xl tabular-nums">
-              {summary?.overallProgressPercent ?? 0}%
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            {(summary?.totalReviewed ?? 0).toLocaleString("pt-PT")} registos revistos
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Lista de Lotes */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Lotes Distribuídos</CardTitle>
-          <CardDescription>
-            Cada registo pertence exclusivamente a um lote activo até ser concluído, reatribuído ou revogado.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              A carregar lotes...
-            </p>
-          ) : batches.length === 0 ? (
-            <div className="py-10 text-center space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Ainda não existem lotes distribuídos.
-              </p>
-              <Button variant="outline" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4 mr-1.5" />
-                Criar primeiro lote
-              </Button>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="py-2.5 pr-4 font-medium">Lote</th>
-                    <th className="py-2.5 pr-4 font-medium">Responsável</th>
-                    <th className="py-2.5 pr-4 font-medium">Módulo / Âmbito</th>
-                    <th className="py-2.5 pr-4 font-medium">Progresso</th>
-                    <th className="py-2.5 pr-4 font-medium">Estado</th>
-                    <th className="py-2.5 text-right font-medium">Acções</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {batches.map((b) => (
-                    <tr key={b.id} className="align-middle">
-                      <td className="py-3 pr-4">
-                        <div className="font-medium text-foreground">
-                          {b.title}
-                        </div>
-                        {b.notes && (
-                          <div className="text-xs text-muted-foreground truncate max-w-xs">
-                            {b.notes}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="font-medium">{b.assignee.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {ROLE_LABELS[b.assignee.role] || b.assignee.role}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant="outline">{b.moduleLabel}</Badge>
-                          {b.vocabularyScope !== "ALL" && (
-                            <Badge variant="secondary">
-                              {b.vocabularyScope === "VONALP_EP"
-                                ? "VONALP-EP"
-                                : "VONALP"}
-                            </Badge>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 min-w-[180px]">
-                        <div className="flex items-center justify-between text-xs mb-1 tabular-nums">
-                          <span>
-                            {b.progress.reviewed.toLocaleString("pt-PT")} /{" "}
-                            {b.progress.total.toLocaleString("pt-PT")}
-                          </span>
-                          <span className="font-semibold">
-                            {b.progress.progressPercent}%
-                          </span>
-                        </div>
-                        <Progress value={b.progress.progressPercent} className="h-2" />
-                      </td>
-                      <td className="py-3 pr-4">
-                        <Badge
-                          variant={
-                            b.status === "ACTIVE"
-                              ? "success"
-                              : b.status === "REVOKED"
-                                ? "destructive"
-                                : "secondary"
-                          }
-                        >
-                          {b.status === "ACTIVE"
-                            ? "Activo"
-                            : b.status === "REVOKED"
-                              ? "Revogado"
-                              : "Concluído"}
-                        </Badge>
-                      </td>
-                      <td className="py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {b.status === "ACTIVE" && (
-                            <>
-                              <Button asChild size="sm" variant="outline">
-                                <Link
-                                  href={`${b.moduleRoute}?assignmentBatchId=${b.id}`}
-                                >
-                                  Ver
-                                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                                </Link>
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setReassignTarget(b);
-                                  setNewAssigneeId("");
-                                }}
-                              >
-                                <RefreshCw className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => setRevokeTarget(b)}
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {isLoading && pageItems.length === 0 ? (
+        <ListPageSkeleton cols={7} />
+      ) : pageItems.length > 0 ? (
+        <div
+          className={
+            isFetching
+              ? "opacity-60 transition-opacity duration-150"
+              : "transition-opacity duration-150"
+          }
+        >
+          <GenericTable<ReviewAssignmentBatch>
+            page={safePage}
+            data={pageItems}
+            columns={columns}
+            total={total}
+            totalPages={totalPages}
+            setPage={setPage}
+            goToNextPage={() => setPage(Math.min(safePage + 1, totalPages))}
+            goToPreviousPage={() => setPage(Math.max(safePage - 1, 1))}
+            emptyMessage="Nenhum lote encontrado"
+          />
+        </div>
+      ) : (
+        <EmptyState
+          title="Nenhum Lote Encontrado"
+          description="Atribua um novo lote de registos a um supervisor ou operador"
+          icon="Layers"
+        />
+      )}
 
       {/* Dialog: Criar Novo Lote */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -429,7 +538,11 @@ export function AssignmentsView() {
                 <SelectContent>
                   {users.map((u) => (
                     <SelectItem key={u.id} value={u.id}>
-                      {u.name} ({(u.role && ROLE_LABELS[u.role]) || u.role || "Utilizador"})
+                      {u.name} (
+                      {(u.role && ROLE_LABELS[u.role]) ||
+                        u.role ||
+                        "Utilizador"}
+                      )
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -494,7 +607,7 @@ export function AssignmentsView() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {STATUS_OPTIONS.map((s) => (
+                    {RECORD_STATUS_OPTIONS.map((s) => (
                       <SelectItem key={s.value} value={s.value}>
                         {s.label}
                       </SelectItem>
@@ -509,14 +622,15 @@ export function AssignmentsView() {
                 </label>
                 <Input
                   value={letter}
-                  onChange={(e) => setLetter(e.target.value.slice(0, 1).toUpperCase())}
+                  onChange={(e) =>
+                    setLetter(e.target.value.slice(0, 1).toUpperCase())
+                  }
                   placeholder="Ex: A, B, C..."
                   maxLength={1}
                 />
               </div>
             </div>
 
-            {/* Pré-visualização em tempo real */}
             <div className="rounded-xs border bg-muted/40 px-3.5 py-2.5 flex items-center justify-between text-sm">
               <span className="text-muted-foreground">
                 Disponíveis sem atribuição:
@@ -618,7 +732,11 @@ export function AssignmentsView() {
                   .filter((u) => u.id !== reassignTarget?.assigneeId)
                   .map((u) => (
                     <SelectItem key={u.id} value={u.id}>
-                      {u.name} ({(u.role && ROLE_LABELS[u.role]) || u.role || "Utilizador"})
+                      {u.name} (
+                      {(u.role && ROLE_LABELS[u.role]) ||
+                        u.role ||
+                        "Utilizador"}
+                      )
                     </SelectItem>
                   ))}
               </SelectContent>
