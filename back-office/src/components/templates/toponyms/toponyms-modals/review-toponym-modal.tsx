@@ -11,6 +11,7 @@ export function ReviewToponymModal() {
   return (
     <ReviewRecordModal
       modalId="REVIEW_MODAL"
+      module="toponyms"
       record={currentToponym}
       name={currentToponym?.toponym}
       onReview={mutateAsync}

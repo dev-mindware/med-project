@@ -1,5 +1,6 @@
 "use client";
 import { useModal, currentAnthroponymStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
 import { GlobalModal, Button, ButtonSubmit } from "@/components";
 import { AnthroponymFormContent } from "./anthroponym-form-content";
 
@@ -35,6 +36,7 @@ export function AnthroponymModal({ action }: AnthroponymModalProps) {
         </div>
       }
     >
+      {action === "edit" && <ReviewFeedback record={currentAnthroponym} editing />}
       <AnthroponymFormContent action={action} currentAnthroponym={currentAnthroponym} />
     </GlobalModal>
   );

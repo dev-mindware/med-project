@@ -6,7 +6,7 @@ export const entriesService = {
     return api.post<EntryResponse>("/entries", data);
   },
   updateEntry: async (id: string, data: EntryData) => {
-    return api.put<EntryResponse>(`/entries/${id}`, data);
+    return api.patch<EntryResponse>(`/entries/${id}`, data);
   },
   deleteEntry: async (id: string) => {
     return api.delete<EntryResponse>(`/entries/${id}`);

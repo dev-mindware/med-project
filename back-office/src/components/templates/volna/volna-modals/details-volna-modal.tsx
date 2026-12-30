@@ -2,6 +2,8 @@
 import { Button, DetailRow, GlobalModal, Icon } from "@/components";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import { currentVolnaStore, useModal } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
+import { grammaticalCategoryLabel, grammaticalSubcategoryLabel } from "@/utils/linguistic-labels";
 import { formatDateTime } from "@/utils";
 
 export function DetailsVolnaModal() {
@@ -49,6 +51,7 @@ export function DetailsVolnaModal() {
       footer={<Button variant="outline" onClick={() => closeModal("VOLNA_DETAILS_MODAL")}>Fechar</Button>}
     >
       <div className="space-y-6 text-sm">
+        <ReviewFeedback record={currentVolnaTerm} />
         <section className="space-y-3">
           <div className="flex items-center gap-2 border-b pb-2">
             <Icon name="Sparkles" className="w-4 h-4 text-primary" />
@@ -57,8 +60,8 @@ export function DetailsVolnaModal() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <DetailRow label="Vocábulo" value={currentVolnaTerm.term} />
             <DetailRow label="Língua nacional de Angola" value={currentVolnaTerm.language} />
-            <DetailRow label="Classe gramatical" value={currentVolnaTerm.grammaticalCategory || "—"} />
-            <DetailRow label="Subclasse gramatical" value={currentVolnaTerm.grammaticalSubcategory || "—"} />
+            <DetailRow label="Classe gramatical" value={grammaticalCategoryLabel(currentVolnaTerm.grammaticalCategory) || "—"} />
+            <DetailRow label="Subclasse gramatical" value={grammaticalSubcategoryLabel(currentVolnaTerm.grammaticalCategory, currentVolnaTerm.grammaticalSubcategory) || "—"} />
           </div>
         </section>
 

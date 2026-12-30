@@ -11,21 +11,21 @@ import { HelpFAQ } from "./help-faq";
 const roleGuides = {
   ADMIN: {
     title: "Administrador",
-    description: "Controle global, governanca editorial, utilizadores, relatorios, auditoria e publicacao.",
-    focus: ["Gerir utilizadores e atribuicoes", "Acompanhar auditoria e notificacoes", "Validar conteudos publicados"],
-    nextSteps: ["Rever o dashboard administrativo", "Consultar logs de auditoria", "Exportar relatórios por período"],
+    description: "Controlo global, utilizadores, lotes de revisão, relatórios, auditoria e publicação.",
+    focus: ["Gerir utilizadores e atribuições", "Acompanhar auditoria e notificações", "Validar conteúdos publicados"],
+    nextSteps: ["Rever o dashboard administrativo", "Consultar os registos de auditoria", "Exportar relatórios por período"],
   },
   SUPERVISOR: {
     title: "Supervisor",
-    description: "Revisao de conteudos, acompanhamento dos operadores atribuidos e controlo de qualidade linguistica.",
-    focus: ["Aprovar ou solicitar correcao", "Acompanhar operadores", "Completar vocábulos VONALP pendentes"],
-    nextSteps: ["Abrir itens aguardando revisao", "Ler historico de alteracoes", "Notificar operadores quando houver correcao"],
+    description: "Revisão de conteúdos, acompanhamento dos operadores atribuídos e controlo de qualidade linguística.",
+    focus: ["Aprovar, pedir correcção ou rejeitar", "Acompanhar operadores", "Completar vocábulos VONALP pendentes"],
+    nextSteps: ["Abrir os registos pendentes", "Ler o registo e a sua completude", "Escolher a decisão e indicar o motivo quando pedir correcção"],
   },
   OPERATOR: {
     title: "Operador",
-    description: "Criacao, importacao e correcao de dados linguisticos antes da revisao superior.",
-    focus: ["Criar vocábulos completos", "Corrigir dados devolvidos", "Preparar ficheiros e multimédia"],
-    nextSteps: ["Criar registos como rascunho", "Submeter para aprovacao", "Consultar notificacoes de estado"],
+    description: "Criação, importação e correcção de dados linguísticos antes da revisão.",
+    focus: ["Criar vocábulos completos", "Corrigir registos devolvidos", "Preparar ficheiros e multimédia"],
+    nextSteps: ["Criar registos como rascunho", "Submeter para aprovação", "Corrigir o que for devolvido, seguindo o motivo indicado"],
   },
 };
 
@@ -37,11 +37,11 @@ export function HelpPageContent() {
 
   const quickLinks = useMemo(
     () => [
-      { icon: "BookOpen", label: "Dados linguisticos", text: "Entradas, toponimos, antroponimos e estrangeirismos." },
-      { icon: "Workflow", label: "Fluxos de aprovacao", text: "Rascunho, revisao, correcao, aprovado e rejeitado." },
-      { icon: "Bell", label: "Notificacoes", text: "Entenda quais eventos pedem a sua atencao." },
-      { icon: "FileSpreadsheet", label: "Importacao e relatorios", text: "Templates, validacoes, exportacoes e resumo de erros." },
-    ],
+          { icon: "BookOpen", label: "Dados linguísticos", text: "Entradas, topónimos, antropónimos e estrangeirismos." },
+          { icon: "Workflow", label: "Fluxos de aprovação", text: "Rascunho, pendente, por corrigir, aprovado e rejeitado." },
+          { icon: "Bell", label: "Notificações", text: "Saiba que eventos pedem a sua atenção." },
+          { icon: "FileSpreadsheet", label: "Importação e relatórios", text: "Modelos, validações, exportações e resumo de erros." },
+        ],
     [],
   );
 
@@ -71,7 +71,7 @@ export function HelpPageContent() {
         </div>
 
         <aside className="rounded-lg border bg-card p-5">
-          <p className="text-sm font-semibold">Proximas acoes recomendadas</p>
+          <p className="text-sm font-semibold">Próximas acções recomendadas</p>
           <div className="mt-4 space-y-3">
             {guide.nextSteps.map((step, index) => (
               <div key={step} className="flex gap-3">

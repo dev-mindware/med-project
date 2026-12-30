@@ -6,6 +6,7 @@ import { eventRegistrationSchema, EventRegistrationFormData } from "@/schemas/ev
 import { EventRegistrationResponse } from "@/types";
 import { useAddEventRegistration, useUpdateEventRegistration } from "@/hooks";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues } from "@/utils/to-form-values";
 import { useModal } from "@/stores";
 import { useEffect } from "react";
 
@@ -38,7 +39,7 @@ export function EventRegistrationFormContent({
 
   useEffect(() => {
     if (action === "edit" && currentRegistration) {
-      reset(currentRegistration);
+      reset(toFormValues(currentRegistration));
     } else {
       reset({ eventId: eventId || "" });
     }

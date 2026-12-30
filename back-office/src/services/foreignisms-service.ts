@@ -6,7 +6,7 @@ export const foreignismsService = {
     return api.post<ForeignismResponse>("/foreignisms", data);
   },
   updateForeignism: async (id: string, data: ForeignismData) => {
-    return api.put<ForeignismResponse>(`/foreignisms/${id}`, data);
+    return api.patch<ForeignismResponse>(`/foreignisms/${id}`, data);
   },
   deleteForeignism: async (id: string) => {
     return api.delete<ForeignismResponse>(`/foreignisms/${id}`);

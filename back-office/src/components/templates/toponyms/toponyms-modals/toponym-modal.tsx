@@ -1,5 +1,6 @@
 "use client";
 import { useModal, currentToponymStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
 import { GlobalModal, Button, ButtonSubmit } from "@/components";
 import { ToponymFormContent } from "./toponym-form-content";
 
@@ -35,6 +36,7 @@ export function ToponymModal({ action }: ToponymModalProps) {
         </div>
       }
     >
+      {action === "edit" && <ReviewFeedback record={currentToponym} editing />}
       <ToponymFormContent action={action} currentToponym={currentToponym} />
     </GlobalModal>
   );

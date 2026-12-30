@@ -1,5 +1,7 @@
 "use client";
 import { useModal, currentForeignismStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
+import { grammaticalCategoryLabel } from "@/utils/linguistic-labels";
 import { Icon, Button, DetailRow, GlobalModal } from "@/components";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import { formatDateTime } from "@/utils/format-date";
@@ -56,6 +58,7 @@ export function DetailsForeignismModal() {
       }
     >
       <div className="space-y-6 text-sm">
+        <ReviewFeedback record={currentForeignism} />
         <section className="space-y-4">
           <div className="flex items-center gap-2 border-b pb-2">
             <Icon name="Languages" className="w-4 h-4 text-primary" />
@@ -68,7 +71,7 @@ export function DetailsForeignismModal() {
             <DetailRow label="País de Origem" value={currentForeignism.originCountry || "—"} />
             <DetailRow label="Forma Adaptada (AO45)" value={currentForeignism.adaptedForm || "—"} />
             <DetailRow label="Forma Original" value={currentForeignism.originalForm || "—"} />
-            <DetailRow label="Categoria Gramatical" value={currentForeignism.grammaticalCategory || "—"} />
+            <DetailRow label="Categoria Gramatical" value={grammaticalCategoryLabel(currentForeignism.grammaticalCategory) || "—"} />
             <DetailRow label="Significado" value={currentForeignism.meaning || "—"} />
             <DetailRow label="Definição" value={currentForeignism.definition || "—"} />
             <DetailRow label="Contexto de Uso" value={currentForeignism.context || "—"} />

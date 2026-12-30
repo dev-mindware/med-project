@@ -6,10 +6,8 @@ import {
   GenericTable,
   ListPageSkeleton,
   ListEmptyState,
-    hasListFilters,
-  ButtonOnlyAction,
+  hasListFilters,
   TitleList,
-  Action,
 } from "@/components";
 import { ForeignismResponse } from "@/types";
 import { formatDateTime } from "@/utils";
@@ -21,6 +19,7 @@ import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import {
   BulkSupervisionBar,
   CompletenessBadge,
+  RecordActions,
   ReviewQueueSheet,
   StatusQuickTabs,
 } from "@/components/shared/supervision";
@@ -130,75 +129,17 @@ export function ForeignismsList() {
     {
       key: "action",
       header: "Acção",
-      render: (_, item) => {
-        const isOwner = user?.id === item.createdById;
-        const isDraft = item.approvalStatus === "DRAFT";
-        const isAdmin = user?.role === "ADMIN";
-        const isSupervisor = user?.role === "SUPERVISOR";
-        const isOperator = user?.role === "OPERATOR";
-
-        const actions: Action<ForeignismResponse>[] = [
-          {
-            label: "Ver detalhes",
-            onClick: handleDetails,
-            icon: "Eye",
-            variant: "default" as const,
-          },
-        ];
-
-        // Edit Rule: ADMIN, SUPERVISOR, or (OPERATOR + Owner + DRAFT)
-        if (isAdmin || isSupervisor || (isOperator && isOwner && isDraft)) {
-          actions.push({
-            label: "Editar",
-            onClick: handleEdit,
-            icon: "Pencil",
-            variant: "default" as const,
-          });
-        }
-
-        if (user?.role === "ADMIN" || user?.role === "SUPERVISOR") {
-          actions.push(
-            {
-              label: "Rever",
-              onClick: handleReview,
-              icon: "CircleCheckBig",
-              variant: "default" as const,
-            }
-          );
-        }
-
-        actions.push(
-          {
-            label: item.isVocabulary ? "Remover VONALP" : "Marcar VONALP",
-            onClick: (current) => markOrUnmark(current.id, "VONALP", current.isVocabulary),
-            icon: item.isVocabulary ? "BookmarkX" : "BookmarkPlus",
-            variant: "default" as const,
-          },
-          {
-            label: item.isVocabularyEP ? "Remover VONALP-EP" : "Marcar VONALP-EP",
-            onClick: (current) => markOrUnmark(current.id, "VONALP_EP", current.isVocabularyEP),
-            icon: item.isVocabularyEP ? "BookmarkX" : "BookmarkPlus",
-            variant: "default" as const,
-          },
-        );
-
-        // Delete Rule: ADMIN or (OPERATOR + Owner + DRAFT)
-        if (isAdmin || (isOperator && isOwner && isDraft)) {
-          actions.push({
-            label: "Eliminar",
-            onClick: handleDelete,
-            icon: "Trash2",
-            variant: "destructive" as const,
-          });
-        }
-
-        return (
-          <ButtonOnlyAction
-            data={item}
-            actions={actions}
-          />
-        );
-      },
+      render: (_, item) => (
+              <RecordActions
+                module="foreignisms"
+                item={item}
+                onDetails={handleDetails}
+                onEdit={handleEdit}
+                onReview={handleReview}
+                onDelete={handleDelete}
+                onToggleVonalp={markOrUnmark}
+              />
+            ),
     },
   ];
 

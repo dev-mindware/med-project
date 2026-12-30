@@ -49,7 +49,7 @@ const CARD_DESCRIPTIONS: Record<string, string> = {
   "Total do Acervo":     "Total de entradas linguísticas catalogadas",
   "Documentos Fonte":    "Obras e documentos oficiais catalogados",
   "Ocorrências no Corpus": "Citações e ocorrências textuais documentadas",
-  "Conformidade AO45":   "Rigor fonológico, silábico e etimológico",
+  "Por corrigir":        "Registos devolvidos para correcção",
 };
 
 function cleanDescription(desc?: string, label?: string): string | undefined {

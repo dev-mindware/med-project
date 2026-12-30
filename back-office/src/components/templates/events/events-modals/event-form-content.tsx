@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues, toOptionalNumber } from "@/utils/to-form-values";
 import { useModal } from "@/stores";
 import { EventFormData, eventSchema } from "@/schemas";
 import { useAddEvent, useUpdateEvent } from "@/hooks";
@@ -76,7 +77,7 @@ export function EventFormContent({ action, currentEvent }: EventFormContentProps
       };
 
       reset({
-        ...currentEvent,
+        ...toFormValues(currentEvent),
         startDate: formatDateForInput(currentEvent.startDate),
         endDate: formatDateForInput(currentEvent.endDate),
       });
@@ -168,7 +169,7 @@ export function EventFormContent({ action, currentEvent }: EventFormContentProps
             label="Capacidade Máxima"
             type="number"
             startIcon="Users"
-            {...register("maxRegistrations", { valueAsNumber: true })}
+            {...register("maxRegistrations", { setValueAs: toOptionalNumber })}
             error={errors.maxRegistrations?.message}
             placeholder="Ex: 100"
           />

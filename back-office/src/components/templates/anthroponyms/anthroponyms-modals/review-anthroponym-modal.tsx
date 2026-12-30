@@ -11,6 +11,7 @@ export function ReviewAnthroponymModal() {
   return (
     <ReviewRecordModal
       modalId="REVIEW_MODAL"
+      module="anthroponyms"
       record={currentAnthroponym}
       name={currentAnthroponym?.name}
       onReview={mutateAsync}

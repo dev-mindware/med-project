@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/hooks";
 import { useBulkSupervision } from "@/hooks/common/use-bulk-supervision";
 import { evaluateCompleteness } from "@/utils/completeness";
+import { getRecordPermissions } from "@/utils/record-permissions";
 import type { SupervisionModule } from "@/services/bulk-supervision-service";
 import type { VonalpSourceType, VonalpVocabularyType } from "@/types";
 import {
@@ -34,6 +35,7 @@ import {
   ChevronDown,
   ListChecks,
   MessageSquareWarning,
+    Send,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -88,6 +90,7 @@ interface BulkSupervisionBarProps<
   T extends {
     id: string;
     createdById?: string | null;
+        assignedToId?: string | null;
     approvalStatus?: string;
   },
 > {
@@ -103,6 +106,7 @@ export function BulkSupervisionBar<
   T extends {
     id: string;
     createdById?: string | null;
+        assignedToId?: string | null;
     approvalStatus?: string;
   },
 >({
@@ -150,13 +154,13 @@ export function BulkSupervisionBar<
     return { completeIds: complete, incompleteCount: incomplete };
   }, [module, selectedItems]);
 
-  const userId = user?.id;
-  const operatorDraftIds = useMemo(() => {
-    if (!isOperator || !userId) return [];
-    return selectedItems
-      .filter((i) => i.createdById === userId && i.approvalStatus === "DRAFT")
-      .map((i) => i.id);
-  }, [isOperator, selectedItems, userId]);
+  
+  const idsWhere = (permission: "canSubmit" | "canDelete") =>
+    selectedItems
+      .filter((item) => getRecordPermissions(user, item)[permission])
+      .map((item) => item.id);
+  const operatorDraftIds = isOperator ? idsWhere("canDelete") : [];
+  const submittableIds = isOperator ? idsWhere("canSubmit") : [];
 
   const closeDialog = () => {
     setDialogMode(null);
@@ -191,6 +195,14 @@ export function BulkSupervisionBar<
     );
   };
 
+  const handleSubmitForApproval = () => {
+    if (submittableIds.length === 0) return;
+    bulkReview(
+      { ids: submittableIds, status: "PENDING_APPROVAL" },
+      { onSuccess: onClearSelection },
+    );
+  };
+  
   const handleDelete = () => {
     const targetIds = isAdmin ? selectedIds : operatorDraftIds;
     if (targetIds.length === 0) return;
@@ -315,6 +327,24 @@ export function BulkSupervisionBar<
           </>
         )}
 
+        {isOperator && (
+          <Button
+            size="sm"
+            onClick={handleSubmitForApproval}
+            disabled={isBusy || submittableIds.length === 0}
+            title={
+              submittableIds.length === 0
+                ? "Seleccione rascunhos ou registos por corrigir"
+                : undefined
+            }
+          >
+            <Send className="h-3.5 w-3.5" />
+            {isBulkReviewing
+              ? "A submeter..."
+              : `Submeter para aprovação (${submittableIds.length})`}
+          </Button>
+        )}
+        
         {isAdmin && (
           <Button
             size="sm"
@@ -419,9 +449,9 @@ export function BulkSupervisionBar<
                 : `Rejeitar ${selectedIds.length} registo(s)`}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Indique o motivo que será enviado aos operadores para todos os
-              itens seleccionados.
-            </AlertDialogDescription>
+                          O motivo é enviado a quem criou cada um dos registos
+                          seleccionados.
+                        </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="space-y-3">

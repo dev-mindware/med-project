@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import { CompletenessBadge } from "./completeness-badge";
+import { ReviewFeedback } from "./review-feedback";
+import { ReviewFields } from "./review-fields";
 import { appendReason, QuickReasonChips } from "./bulk-supervision-bar";
 import { useBulkSupervision } from "@/hooks/common/use-bulk-supervision";
 import type { SupervisionModule } from "@/services/bulk-supervision-service";
@@ -37,65 +39,6 @@ interface ReviewQueueSheetProps<T extends { id: string }> {
 
 function getItemTitle(item: Record<string, any>): string {
   return item.entry || item.toponym || item.name || item.term || "Registo";
-}
-
-function getItemFields(
-  module: SupervisionModule,
-  item: Record<string, any>,
-): Array<{ label: string; value: string; highlight?: "blue" }> {
-  const fields: Array<{ label: string; value: string; highlight?: "blue" }> =
-    [];
-  const push = (label: string, val: unknown, highlight?: "blue") => {
-    if (typeof val === "string" && val.trim().length > 0) {
-      fields.push({ label, value: val.trim(), highlight });
-    } else if (typeof val === "number") {
-      fields.push({ label, value: String(val), highlight });
-    }
-  };
-
-  if (module === "entries" || module === "neologisms") {
-    push("Pronúncia / Acentuação", item.pronunciation);
-    push("Divisão Silábica", item.syllabicDivision);
-    push("Categoria Gramatical", item.grammaticalCategory);
-    push("Subcategoria", item.grammaticalSubcategory);
-    push("1.ª Definição", item.firstDefinition);
-    push("2.ª Definição", item.secondDefinition);
-    push("Exemplo de Uso", item.usageExample, "blue");
-    push("Etimologia", item.etymology);
-    push("Datação", item.datingYear);
-    push("Estrutura Gramatical", item.grammaticalStructure);
-  } else if (module === "toponyms") {
-    push("Variação Gráfica", item.graphicVariation);
-    push("Província", item.province);
-    push("Município", item.municipality);
-    push("Significado", item.meaning);
-    push("Proveniência", item.toponymProvenance);
-    push("História", item.toponymHistory);
-  } else if (module === "anthroponyms") {
-    push("Género", item.gender);
-    push("Apelido / Linhagem", item.surname);
-    push("Etimologia", item.etymology);
-    push("Significado", item.meaning);
-    push("Figura Histórica", item.historicalFigure);
-    push("Domínio Histórico", item.historicalFigureDomain);
-    push("Biografia", item.biography);
-  } else if (module === "foreignisms") {
-    push("Língua de Origem", item.originalLanguage || item.origin);
-    push("País de Origem", item.originCountry);
-    push("Equivalente em Português", item.portugueseEquivalent);
-    push("Definição", item.definition);
-    push("Significado", item.meaning);
-    push("Contexto", item.context, "blue");
-  } else if (module === "volna") {
-    push("Língua Nacional", item.language);
-    push("Categoria Gramatical", item.grammaticalCategory);
-    push("Subcategoria", item.grammaticalSubcategory);
-    push("Definição", item.definition);
-    push("Exemplo de Uso", item.usageExample, "blue");
-    push("Notas", item.notes);
-  }
-
-  return fields;
 }
 
 export function ReviewQueueSheet<T extends { id: string }>({
@@ -226,8 +169,6 @@ function ReviewQueue<T extends { id: string }>({
 
   if (!currentItem) return null;
 
-  const fields = getItemFields(module, currentItem);
-
   const status = reviewedStatus[currentItem.id] ?? currentItem.approvalStatus;
 
   return (
@@ -253,28 +194,8 @@ function ReviewQueue<T extends { id: string }>({
       </SheetHeader>
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-        {fields.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Este registo ainda não tem campos descritivos preenchidos.
-          </p>
-        ) : (
-          fields.map((field) => (
-            <div key={field.label} className="space-y-1">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                {field.label}
-              </p>
-              {field.highlight === "blue" ? (
-                <p className="rounded-md border-l-4 border-blue-600 bg-blue-50/90 dark:bg-blue-950/40 px-3 py-2 text-sm italic text-blue-950 dark:text-blue-100">
-                  «{field.value}»
-                </p>
-              ) : (
-                <p className="text-sm text-foreground leading-relaxed">
-                  {field.value}
-                </p>
-              )}
-            </div>
-          ))
-        )}
+        <ReviewFeedback record={{ ...currentItem, approvalStatus: status }} />
+        <ReviewFields module={module} item={currentItem} />
 
         {feedbackMode && (
           <div className="rounded-md border border-border bg-muted/40 p-4 space-y-3">

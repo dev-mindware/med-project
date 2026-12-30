@@ -35,16 +35,27 @@ export function SelectField({
   error,
 }: SelectFieldProps) {
   const id = useId();
-  // Radix Select doesn't accept empty string as value — pass undefined to show placeholder
-  const safeValue = value === "" || value === undefined ? "__EMPTY__" : String(value);
+  // "" mostra o placeholder; uma opção vazia precisa de um valor próprio no Radix
+  const hasEmptyOption = options.some((opt) => opt.value === "");
+  const safeValue =
+    value === "" || value === undefined || value === null
+      ? hasEmptyOption
+        ? "__EMPTY__"
+        : ""
+      : String(value);
 
   const handleValueChange = (val: string) => {
+    // Dentro de um formulário, o Radix emite "" quando o valor muda antes de as
+    // opções existirem. Nenhuma opção tem esse valor: ignorar, para não o apagar.
+    if (val === "") return;
     onValueChange(val === "__EMPTY__" ? "" : val);
   };
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
       <Select
         value={safeValue}
         onValueChange={handleValueChange}
@@ -70,7 +81,13 @@ export function SelectField({
         </SelectContent>
       </Select>
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-destructive mt-0.5">{error}</p>
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-xs text-destructive mt-0.5"
+        >
+          {error}
+        </p>
       )}
     </div>
   );

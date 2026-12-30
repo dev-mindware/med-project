@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues } from "@/utils/to-form-values";
 import { useModal } from "@/stores";
 import { BlogPostFormData, blogPostSchema } from "@/schemas";
 import { useAddBlogPost, useUpdateBlogPost } from "@/hooks";
@@ -68,7 +69,7 @@ export function BlogPostFormContent({ action, currentBlogPost }: BlogPostFormCon
   useEffect(() => {
     if (action === "edit" && currentBlogPost) {
       reset({
-        ...currentBlogPost,
+        ...toFormValues(currentBlogPost),
         tags: currentBlogPost.tags?.join(", ") || "",
         galleryImageUrls: currentBlogPost.galleryImageUrls?.join(", ") || "",
       });

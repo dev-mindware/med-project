@@ -1,5 +1,6 @@
 "use client";
 import { useModal, currentForeignismStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
 import { GlobalModal, Button, ButtonSubmit } from "@/components";
 import { ForeignismFormContent } from "./foreignism-form-content";
 
@@ -35,6 +36,7 @@ export function ForeignismModal({ action }: ForeignismModalProps) {
         </div>
       }
     >
+      {action === "edit" && <ReviewFeedback record={currentForeignism} editing />}
       <ForeignismFormContent action={action} currentForeignism={currentForeignism} />
     </GlobalModal>
   );

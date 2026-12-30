@@ -1,11 +1,9 @@
 "use client";
 import { usePagination } from "@/hooks/common";
 import {
-  Action,
-  ButtonOnlyAction,
   Column,
   ListEmptyState,
-    hasListFilters,
+  hasListFilters,
   GenericTable,
   ListPageSkeleton,
   RequestError,
@@ -20,6 +18,7 @@ import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import {
   BulkSupervisionBar,
   CompletenessBadge,
+  RecordActions,
   ReviewQueueSheet,
   StatusQuickTabs,
 } from "@/components/shared/supervision";
@@ -117,30 +116,16 @@ export function NeologismsList() {
     {
       key: "action",
       header: "Acção",
-      render: (_, item) => {
-        const isOwner = user?.id === item.createdById;
-        const isDraft = item.approvalStatus === "DRAFT";
-        const isAdmin = user?.role === "ADMIN";
-        const isSupervisor = user?.role === "SUPERVISOR";
-        const isOperator = user?.role === "OPERATOR";
-        const actions: Action<NeologismResponse>[] = [
-          { label: "Ver detalhes", onClick: handleDetails, icon: "Eye", variant: "default" as const },
-        ];
-
-        if (isAdmin || isSupervisor || (isOperator && isOwner && isDraft)) {
-          actions.push({ label: "Editar", onClick: handleEdit, icon: "Pencil", variant: "default" as const });
-        }
-
-        if (isAdmin || isSupervisor) {
-          actions.push({ label: "Rever", onClick: handleReview, icon: "CircleCheckBig", variant: "default" as const });
-        }
-
-        if (isAdmin || (isOperator && isOwner && isDraft)) {
-          actions.push({ label: "Eliminar", onClick: handleDelete, icon: "Trash2", variant: "destructive" as const });
-        }
-
-        return <ButtonOnlyAction data={item} actions={actions} />;
-      },
+      render: (_, item) => (
+              <RecordActions
+                module="neologisms"
+                item={item}
+                onDetails={handleDetails}
+                onEdit={handleEdit}
+                onReview={handleReview}
+                onDelete={handleDelete}
+              />
+            ),
     },
   ];
 

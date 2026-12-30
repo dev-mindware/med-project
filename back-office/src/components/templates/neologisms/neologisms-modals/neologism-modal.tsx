@@ -1,6 +1,7 @@
 "use client";
 import { Button, ButtonSubmit, GlobalModal } from "@/components";
 import { currentNeologismStore, useModal } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
 import { NeologismFormContent } from "./neologism-form-content";
 
 type NeologismModalProps = {
@@ -33,6 +34,7 @@ export function NeologismModal({ action }: NeologismModalProps) {
         </div>
       }
     >
+      {action === "edit" && <ReviewFeedback record={currentNeologism} editing />}
       <NeologismFormContent action={action} currentNeologism={currentNeologism} />
     </GlobalModal>
   );

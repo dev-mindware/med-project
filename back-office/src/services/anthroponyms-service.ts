@@ -6,7 +6,7 @@ export const anthroponymsService = {
     return api.post<AnthroponymResponse>("/anthroponyms", data);
   },
   updateAnthroponym: async (id: string, data: AnthroponymData) => {
-    return api.put<AnthroponymResponse>(`/anthroponyms/${id}`, data);
+    return api.patch<AnthroponymResponse>(`/anthroponyms/${id}`, data);
   },
   deleteAnthroponym: async (id: string) => {
     return api.delete<AnthroponymResponse>(`/anthroponyms/${id}`);

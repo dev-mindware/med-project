@@ -1,5 +1,6 @@
 "use client";
 import { useModal, currentEntryStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
 import { GlobalModal, Button, ButtonSubmit } from "@/components";
 import { EntryFormContent } from "./entry-form-content";
 
@@ -35,6 +36,7 @@ export function EntryModal({ action }: EntryModalProps) {
         </div>
       }
     >
+      {action === "edit" && <ReviewFeedback record={currentEntry} editing />}
       <EntryFormContent action={action} currentEntry={currentEntry} />
     </GlobalModal>
   );

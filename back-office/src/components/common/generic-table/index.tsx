@@ -150,7 +150,7 @@ export function GenericTable<T extends { id: string }>({
                       column.className
                     )}
                   >
-                    {column.header || "----------"}
+                    {column.header || <span className="sr-only">Acções</span>}
                   </TableHead>
                 ))}
               </TableRow>

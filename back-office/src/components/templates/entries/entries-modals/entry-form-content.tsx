@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues, toOptionalNumber } from "@/utils/to-form-values";
 import { useModal } from "@/stores";
 import { EntryFormData, entrySchema } from "@/schemas";
 import { useAddEntry, useUpdateEntry, useUploadMedia } from "@/hooks";
@@ -65,7 +66,7 @@ export function EntryFormContent({ action, currentEntry }: EntryFormContentProps
 
   useEffect(() => {
     if (action === "edit" && currentEntry) {
-      reset(currentEntry);
+      reset(toFormValues(currentEntry));
     } else {
       reset({
         isVocabulary: true,
@@ -204,7 +205,7 @@ export function EntryFormContent({ action, currentEntry }: EntryFormContentProps
             label="Datação (Ano da 1.ª ocorrência nos corpora)"
             startIcon="Calendar"
             type="number"
-            {...register("datingYear", { valueAsNumber: true })}
+            {...register("datingYear", { setValueAs: toOptionalNumber })}
             error={errors.datingYear?.message}
             placeholder="Ex: 2013"
           />

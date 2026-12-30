@@ -1,5 +1,7 @@
 "use client";
 import { useModal, currentEntryStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
+import { grammaticalCategoryLabel, grammaticalSubcategoryLabel } from "@/utils/linguistic-labels";
 import { Icon, Button, DetailRow, GlobalModal } from "@/components";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import { formatDateTime } from "@/utils/format-date";
@@ -14,7 +16,7 @@ export function DetailsEntryModal() {
   const { data: fullEntry, isLoading } = useFetch<EntryResponse>(
     ["entry-details", currentEntry?.id || ""],
     `/entries/${currentEntry?.id}`,
-    { enabled: isOpen && !!currentEntry?.id }
+    { enabled: !!isOpen && !!currentEntry?.id }
   );
 
   if (!currentEntry || !isOpen) return null;
@@ -86,6 +88,7 @@ export function DetailsEntryModal() {
       }
     >
       <div className="space-y-6 text-sm">
+        <ReviewFeedback record={entry} />
         {/* Banner de Manual Escolar quando aplicável */}
         {entry.isSchoolManual && (
           <div className="flex items-center gap-3 p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-500/30 text-emerald-900 dark:text-emerald-200">
@@ -113,8 +116,8 @@ export function DetailsEntryModal() {
             <DetailRow label="1. Vocábulo / Entrada" value={entry.entry} />
             <DetailRow label="2. Pronúncia / Acentuação" value={entry.pronunciation || "—"} />
             <DetailRow label="3. Divisão Silábica" value={entry.syllabicDivision || "—"} />
-            <DetailRow label="4. Categoria Gramatical" value={entry.grammaticalCategory || "—"} />
-            <DetailRow label="5. Subcategoria Gramatical" value={entry.grammaticalSubcategory || "—"} />
+            <DetailRow label="4. Categoria Gramatical" value={grammaticalCategoryLabel(entry.grammaticalCategory) || "—"} />
+            <DetailRow label="5. Subcategoria Gramatical" value={grammaticalSubcategoryLabel(entry.grammaticalCategory, entry.grammaticalSubcategory) || "—"} />
             <DetailRow label="7. Etimologia" value={entry.etymology || "—"} />
             <DetailRow
               label="8. Datação (1.ª Ocorrência no Corpus)"

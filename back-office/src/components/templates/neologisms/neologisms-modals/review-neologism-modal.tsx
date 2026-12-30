@@ -11,6 +11,7 @@ export function ReviewNeologismModal() {
   return (
     <ReviewRecordModal
       modalId="NEOLOGISM_REVIEW_MODAL"
+      module="neologisms"
       record={currentNeologism}
       name={currentNeologism?.entry}
       onReview={mutateAsync}

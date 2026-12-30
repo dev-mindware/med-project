@@ -11,6 +11,7 @@ export function ReviewEntryModal() {
   return (
     <ReviewRecordModal
       modalId="review-entry"
+      module="entries"
       record={currentEntry}
       name={currentEntry?.entry}
       onReview={mutateAsync}

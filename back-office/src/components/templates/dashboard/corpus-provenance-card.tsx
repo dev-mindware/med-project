@@ -15,30 +15,30 @@ import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Cell } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common";
 import { formatNumber, formatPercent, shareOf, toPercentScale } from "@/lib/format-stats";
-import { FileText, ShieldCheck, Database, CheckCircle, AlertTriangle } from "lucide-react";
+import { FileText, ShieldCheck, Database, CheckCircle } from "lucide-react";
 
 const DOC_COLORS = ["#3B82F6", "#6366F1", "#8B5CF6", "#10B981", "#F59E0B", "#EC4899", "#0EA5E9", "#64748B"];
 
 const QUALITY_ROWS = [
   {
-    key: "authentic",
-    label: "Definições lexicográficas autênticas",
-    description: "Proporção de definições extraídas de fonte lexicográfica, sem texto genérico.",
-    read: (k: QualityKpis) => k.authenticDefinitionsRate,
+    key: "definition",
+    label: "Com definição",
+    description: "Entradas com a 1.ª definição preenchida.",
+    read: (k: QualityKpis) => k.definitionRate,
     tone: { box: "border-emerald-500/20 bg-emerald-500/5", text: "text-emerald-700 dark:text-emerald-300", bar: "bg-emerald-500" },
   },
   {
     key: "syllabic",
-    label: "Divisão silábica AO45",
-    description: "Entradas com separação silábica conforme o Acordo Ortográfico.",
-    read: (k: QualityKpis) => k.ao45SyllabicCompliance,
+    label: "Com divisão silábica",
+    description: "Entradas com a divisão silábica preenchida.",
+    read: (k: QualityKpis) => k.syllabicDivisionRate,
     tone: { box: "border-blue-500/20 bg-blue-500/5", text: "text-blue-700 dark:text-blue-300", bar: "bg-blue-500" },
   },
   {
     key: "phonetic",
-    label: "Pronúncia AO45",
-    description: "Entradas com transcrição fonética e sílaba tónica conformes.",
-    read: (k: QualityKpis) => k.ao45PhoneticCompliance,
+    label: "Com pronúncia",
+    description: "Entradas com a pronúncia preenchida.",
+    read: (k: QualityKpis) => k.pronunciationRate,
     tone: { box: "border-purple-500/20 bg-purple-500/5", text: "text-purple-700 dark:text-purple-300", bar: "bg-purple-500" },
   },
 ];
@@ -182,13 +182,14 @@ export function CorpusProvenanceCard() {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <CardTitle className="text-sm font-semibold text-foreground">
-                Rigor Editorial & AO45
+                              Preenchimento das entradas
+                            & AO45
               </CardTitle>
             </div>
           </div>
           <CardDescription className="text-xs text-muted-foreground mt-1">
-            Indicadores de conformidade calculados sobre as entradas do acervo
-          </CardDescription>
+                      Percentagem de entradas do acervo com cada campo preenchido
+                    </CardDescription>
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col gap-2.5 p-4">
@@ -196,13 +197,13 @@ export function CorpusProvenanceCard() {
             <EmptyState
               icon="ShieldCheck"
               title="Indicadores de qualidade indisponíveis"
-              description="A API não devolveu os indicadores de conformidade AO45 nem de definições."
+              description="Não foi possível obter o preenchimento das entradas."
               className="mt-0"
             />
           ) : (
             QUALITY_ROWS.map((row) => {
               const pct = Math.min(100, toPercentScale(row.read(kpis)));
-              const full = pct >= 100;
+              
               return (
                 <div key={row.key} className={`space-y-1.5 rounded-lg border p-2.5 ${row.tone.box}`}>
                   <div className="flex items-center justify-between gap-2">
@@ -217,28 +218,14 @@ export function CorpusProvenanceCard() {
                   </div>
                   <p className="text-[11px] text-muted-foreground">
                     {row.description}
-                    {!full && " Há entradas ainda por conformar."}
+                    
                   </p>
                 </div>
               );
             })
           )}
 
-          {kpis && (
-            <div
-              className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-xs ${
-                kpis.genericDefinitions > 0
-                  ? "border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300"
-                  : "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
-              }`}
-            >
-              <span className="flex items-center gap-1.5 font-bold">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                Definições genéricas ou circulares
-              </span>
-              <span className="font-extrabold tabular-nums">{formatNumber(kpis.genericDefinitions)}</span>
-            </div>
-          )}
+          
         </CardContent>
       </Card>
     </div>

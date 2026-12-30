@@ -138,7 +138,11 @@ export function UserFormContent({ action, currentUser }: UserFormContentProps) {
             label={action === "add" ? "Palavra-passe" : "Nova palavra-passe (opcional)"}
             type="password"
             startIcon="Lock"
-            {...register("password")}
+            {...register("password", {
+              // Ao editar, vazio quer dizer manter a palavra-passe actual.
+              setValueAs: (value) =>
+                action === "edit" && !value ? undefined : value,
+            })}
             error={errors.password?.message}
             placeholder="Mínimo 6 caracteres"
           />

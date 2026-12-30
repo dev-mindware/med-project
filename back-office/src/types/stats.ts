@@ -12,10 +12,10 @@ export interface CorpusStats {
 }
 
 export interface QualityKpis {
-  ao45PhoneticCompliance: number;
-  ao45SyllabicCompliance: number;
-  authenticDefinitionsRate: number;
-  genericDefinitions: number;
+  /** Fracções (0 a 1) de entradas com o campo preenchido. */
+  definitionRate: number;
+  syllabicDivisionRate: number;
+  pronunciationRate: number;
 }
 
 export interface DashboardStats {

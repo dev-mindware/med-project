@@ -1,5 +1,6 @@
 "use client";
 import { useModal, currentToponymStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
 import { Icon, Button, DetailRow, GlobalModal } from "@/components";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import { formatDateTime } from "@/utils/format-date";
@@ -57,6 +58,7 @@ export function DetailsToponymModal() {
       }
     >
       <div className="space-y-6 text-sm">
+        <ReviewFeedback record={currentToponym} />
         <section className="space-y-4">
           <div className="flex items-center gap-2 border-b pb-2">
             <Icon name="Map" className="w-4 h-4 text-primary" />

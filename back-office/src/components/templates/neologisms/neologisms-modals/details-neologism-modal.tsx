@@ -2,6 +2,8 @@
 import { Button, DetailRow, GlobalModal, Icon } from "@/components";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import { currentNeologismStore, useModal } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
+import { grammaticalCategoryLabel, grammaticalSubcategoryLabel } from "@/utils/linguistic-labels";
 import { formatDateTime } from "@/utils/format-date";
 
 export function DetailsNeologismModal() {
@@ -54,6 +56,7 @@ export function DetailsNeologismModal() {
       }
     >
       <div className="space-y-6 text-sm">
+        <ReviewFeedback record={currentNeologism} />
         <section className="space-y-4">
           <div className="flex items-center gap-2 border-b pb-2">
             <Icon name="Sparkles" className="w-4 h-4 text-primary" />
@@ -61,8 +64,8 @@ export function DetailsNeologismModal() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
             <DetailRow label="Neologismo" value={currentNeologism.entry} />
-            <DetailRow label="Categoria Gramatical" value={currentNeologism.grammaticalCategory || "—"} />
-            <DetailRow label="Subcategoria" value={currentNeologism.grammaticalSubcategory || "—"} />
+            <DetailRow label="Categoria Gramatical" value={grammaticalCategoryLabel(currentNeologism.grammaticalCategory) || "—"} />
+            <DetailRow label="Subcategoria" value={grammaticalSubcategoryLabel(currentNeologism.grammaticalCategory, currentNeologism.grammaticalSubcategory) || "—"} />
             <DetailRow label="Pronúncia" value={currentNeologism.pronunciation || "—"} />
             <DetailRow label="Divisão Silábica" value={currentNeologism.syllabicDivision || "—"} />
             <DetailRow label="Etimologia / Origem" value={currentNeologism.etymology || "—"} />

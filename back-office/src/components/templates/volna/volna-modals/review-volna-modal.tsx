@@ -11,6 +11,7 @@ export function ReviewVolnaModal() {
   return (
     <ReviewRecordModal
       modalId="VOLNA_REVIEW_MODAL"
+      module="volna"
       record={currentVolnaTerm}
       name={currentVolnaTerm?.term}
       onReview={mutateAsync}

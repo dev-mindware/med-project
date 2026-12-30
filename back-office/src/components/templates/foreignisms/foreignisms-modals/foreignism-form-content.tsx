@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues } from "@/utils/to-form-values";
 import { useModal } from "@/stores";
 import { ForeignismFormData, foreignismSchema } from "@/schemas";
 import { useAddForeignism, useUpdateForeignism } from "@/hooks";
@@ -43,7 +44,7 @@ export function ForeignismFormContent({ action, currentForeignism }: ForeignismF
 
   useEffect(() => {
     if (action === "edit" && currentForeignism) {
-      reset(currentForeignism);
+      reset(toFormValues(currentForeignism));
     } else {
       reset({
         isVocabulary: false,

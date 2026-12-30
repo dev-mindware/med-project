@@ -6,7 +6,7 @@ export const toponymsService = {
     return api.post<ToponymResponse>("/toponyms", data);
   },
   updateToponym: async (id: string, data: ToponymData) => {
-    return api.put<ToponymResponse>(`/toponyms/${id}`, data);
+    return api.patch<ToponymResponse>(`/toponyms/${id}`, data);
   },
   deleteToponym: async (id: string) => {
     return api.delete<ToponymResponse>(`/toponyms/${id}`);

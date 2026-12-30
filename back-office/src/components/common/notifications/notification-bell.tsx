@@ -39,7 +39,17 @@ export function NotificationBell() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="relative rounded-full">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="relative rounded-full"
+          aria-label={
+            unreadCount > 0
+              ? `Notificações: ${unreadCount} por ler`
+              : "Notificações"
+          }
+        >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">

@@ -6,7 +6,7 @@ export const eventRegistrationsService = {
     return api.post<EventRegistrationResponse>("/event-registrations", data);
   },
   updateEventRegistration: async (id: string, data: EventRegistrationData) => {
-    return api.put<EventRegistrationResponse>(`/event-registrations/${id}`, data);
+    return api.patch<EventRegistrationResponse>(`/event-registrations/${id}`, data);
   },
   deleteEventRegistration: async (id: string) => {
     return api.delete<EventRegistrationResponse>(`/event-registrations/${id}`);

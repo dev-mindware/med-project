@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues } from "@/utils/to-form-values";
 import { useModal } from "@/stores";
 import { AnthroponymFormData, anthroponymSchema } from "@/schemas";
 import { useAddAnthroponym, useUpdateAnthroponym } from "@/hooks";
@@ -48,7 +49,7 @@ export function AnthroponymFormContent({ action, currentAnthroponym }: Anthropon
 
   useEffect(() => {
     if (action === "edit" && currentAnthroponym) {
-      reset(currentAnthroponym);
+      reset(toFormValues(currentAnthroponym));
     } else {
       reset({
         isVocabulary: false,

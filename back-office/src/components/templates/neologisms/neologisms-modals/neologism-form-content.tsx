@@ -6,6 +6,7 @@ import { EntryFormData, entrySchema } from "@/schemas";
 import { useAddNeologism, useUpdateNeologism, useUploadMedia } from "@/hooks";
 import { useModal } from "@/stores";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues } from "@/utils/to-form-values";
 import { ButtonSubmit, FormSection, Input, MediaUploadField, SelectField, Switch, Textarea } from "@/components";
 import { grammatical_category, grammatical_status } from "@/constants/entries";
 
@@ -34,7 +35,7 @@ export function NeologismFormContent({ action, currentNeologism }: NeologismForm
 
   useEffect(() => {
     if (action === "edit" && currentNeologism) {
-      reset(currentNeologism);
+      reset(toFormValues(currentNeologism));
       return;
     }
     reset({ isVocabulary: false, isVocabularyEP: false, isForeignism: false });

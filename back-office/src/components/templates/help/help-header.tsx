@@ -14,15 +14,15 @@ export function HelpHeader({ searchQuery, setSearchQuery }: HelpHeaderProps) {
           Como podemos ajudar?
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Encontre orientacoes rapidas para operar a plataforma, compreender permissoes, rever conteudos e resolver
-          duvidas frequentes de acordo com o seu perfil.
-        </p>
+                  Encontre orientações rápidas para usar a plataforma, compreender permissões, rever conteúdos e resolver
+                  dúvidas frequentes de acordo com o seu perfil.
+                </p>
       </div>
 
       <div className="relative max-w-2xl">
         <Input
           type="text"
-          placeholder="Pesquisar por modulo, estado, importacao, aprovacao, relatorio..."
+          placeholder="Pesquisar por módulo, estado, importação, aprovação, relatório..."
           startIcon="Search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -31,15 +31,15 @@ export function HelpHeader({ searchQuery, setSearchQuery }: HelpHeaderProps) {
 
       <div className="grid gap-3 text-sm text-muted-foreground md:grid-cols-3">
         <div className="rounded-lg border bg-background/60 p-3">
-          <span className="font-semibold text-foreground">Guias por funcao</span>
-          <p className="mt-1">Conteudo filtrado para Admin, Supervisor e Operador.</p>
+          <span className="font-semibold text-foreground">Guias por função</span>
+          <p className="mt-1">Conteúdo filtrado para Administrador, Supervisor e Operador.</p>
         </div>
         <div className="rounded-lg border bg-background/60 p-3">
-          <span className="font-semibold text-foreground">Fluxos linguisticos</span>
-          <p className="mt-1">Estados, validacoes, VONALP e revisao editorial.</p>
+          <span className="font-semibold text-foreground">Fluxos linguísticos</span>
+          <p className="mt-1">Estados, validações, VONALP e revisão editorial.</p>
         </div>
         <div className="rounded-lg border bg-background/60 p-3">
-          <span className="font-semibold text-foreground">Suporte rapido</span>
+          <span className="font-semibold text-foreground">Suporte rápido</span>
           <p className="mt-1">Perguntas frequentes e contacto institucional.</p>
         </div>
       </div>

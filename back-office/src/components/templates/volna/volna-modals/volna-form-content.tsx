@@ -8,6 +8,7 @@ import { useAddVolnaTerm, useUpdateVolnaTerm } from "@/hooks";
 import { VolnaFormData, volnaSchema } from "@/schemas";
 import { useModal } from "@/stores";
 import { ErrorMessage } from "@/utils/messages";
+import { toFormValues } from "@/utils/to-form-values";
 import { angolanNationalLanguages } from "../common/angolan-languages";
 
 type VolnaFormContentProps = {
@@ -28,7 +29,7 @@ export function VolnaFormContent({ action, currentVolnaTerm }: VolnaFormContentP
 
   useEffect(() => {
     if (action === "edit" && currentVolnaTerm) {
-      reset(currentVolnaTerm);
+      reset(toFormValues(currentVolnaTerm));
       return;
     }
     reset({});

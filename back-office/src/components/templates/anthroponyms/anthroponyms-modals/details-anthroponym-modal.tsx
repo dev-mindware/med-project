@@ -1,5 +1,7 @@
 "use client";
 import { useModal, currentAnthroponymStore } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
+import { genderLabel } from "@/utils/linguistic-labels";
 import { Icon, Button, DetailRow, GlobalModal } from "@/components";
 import { ItemStatusBadge } from "@/components/common/badges/item-status-badge";
 import { formatDateTime } from "@/utils/format-date";
@@ -56,6 +58,7 @@ export function DetailsAnthroponymModal() {
       }
     >
       <div className="space-y-6 text-sm">
+        <ReviewFeedback record={currentAnthroponym} />
         <section className="space-y-4">
           <div className="flex items-center gap-2 border-b pb-2">
             <Icon name="UserCheck" className="w-4 h-4 text-primary" />
@@ -63,7 +66,7 @@ export function DetailsAnthroponymModal() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
             <DetailRow label="Nome Próprio / Antropónimo" value={currentAnthroponym.name} />
-            <DetailRow label="Género" value={currentAnthroponym.gender || "—"} />
+            <DetailRow label="Género" value={genderLabel(currentAnthroponym.gender) || "—"} />
             <DetailRow label="Etimologia / Origem" value={currentAnthroponym.etymology || "—"} />
             <DetailRow label="Significado Cultural" value={currentAnthroponym.meaning || "—"} />
             <DetailRow label="Apelido / Linhagem" value={currentAnthroponym.surname || "—"} />

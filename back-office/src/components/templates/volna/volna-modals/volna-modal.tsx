@@ -1,6 +1,7 @@
 "use client";
 import { Button, ButtonSubmit, GlobalModal } from "@/components";
 import { currentVolnaStore, useModal } from "@/stores";
+import { ReviewFeedback } from "@/components/shared/supervision";
 import { VolnaFormContent } from "./volna-form-content";
 
 type VolnaModalProps = {
@@ -28,6 +29,7 @@ export function VolnaModal({ action }: VolnaModalProps) {
         </div>
       }
     >
+      {action === "edit" && <ReviewFeedback record={currentVolnaTerm} editing />}
       <VolnaFormContent action={action} currentVolnaTerm={currentVolnaTerm} />
     </GlobalModal>
   );
